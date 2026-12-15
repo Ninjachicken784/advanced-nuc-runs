@@ -116,6 +116,6 @@ final class GuiEditScreen extends Screen {
 	@Override
 	public void onClose() {
 		GuiConfig.save();
-		Minecraft.getInstance().setScreen(parent);
+		Minecraft.getInstance().gui.setScreen(parent);
 	}
 }

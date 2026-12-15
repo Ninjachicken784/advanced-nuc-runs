@@ -1,6 +1,6 @@
 # Advanced NUC Runs
 
-Client-side Fabric mod for Minecraft **26.1.2**. It marks Nucleus run waypoints as red boxes that show through walls, times your runs, and shows your run time, PB and average on screen.
+Client-side Fabric mod for Minecraft **26.2**. It marks Nucleus run waypoints as red boxes that show through walls, times your runs, and shows your run time, PB and average on screen.
 
 Needs Fabric Loader, Fabric API and Java 25.
 
