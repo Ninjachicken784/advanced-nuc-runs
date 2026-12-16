@@ -99,6 +99,15 @@ Off by default. Turn it on in `/anc` > `Tracker` > `Tools Tracker`. No commands 
 - **Chest finder:** hold the Metal Detector. The mod reads the `TREASURE: 7.3m` distance and works out the chest after every reading (no standing still), then draws a gold box, a label and a line to it, through walls. Walk up to a Keeper once per game so it knows where the Mines are. If several spots still fit, the best gets the line and the others are outlined as `maybe`. Opening the chest clears it for the next one.
 
 
+### Etherwarp route
+
+Plans a staircase of etherwarps (61 blocks along, then a pillar of 3 up, the top of the pillar is where the next warp starts) and draws a red box on every block you stand on.
+
+- `/anc Etherwarp Start`: the start is where you stand. `/anc Etherwarp Start 72` changes only its height.
+- `/anc Etherwarp End`: the end is where you stand, or `/anc Etherwarp End <x> <y> <z>` for coordinates (the start is then where you stand, if you set none). The route goes straight, or with one 90 degree turn when X and Z both differ.
+- If the heights do not fit (End Y must be Start Y + 3 per warp) it says so in red chat and tells you which Start Y to use.
+- `/anc Etherwarp Clear` removes it. The Jungle Temple waypoints are unchanged.
+
 ### Goals
 
 Type `/anc Goal 10000 3300` (goal, then your runs right now). The mod adds every run you finish and shows a box (`Goals` in the menu):

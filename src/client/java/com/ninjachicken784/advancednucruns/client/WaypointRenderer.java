@@ -39,6 +39,20 @@ final class WaypointRenderer {
 
 		Vec3 eye = client.player.getEyePosition();
 
+		var plan = AdvancedNucRunsClient.ETHERWARP.plan();
+		var points = plan.points();
+		for (int i = 0; i < points.size(); i++) {
+			var point = points.get(i);
+			// The red block is the one you stand on, one below the feet.
+			int by = point.y() - 1;
+			Gizmos.cuboid(new AABB(point.x(), by, point.z(), point.x() + 1.0, by + 1.0, point.z() + 1.0), BOX_STYLE)
+				.setAlwaysOnTop();
+			Vec3 center = new Vec3(point.x() + 0.5, by + 0.5, point.z() + 0.5);
+			String name = i == 0 ? "Start" : i == points.size() - 1 ? "End" : "Warp " + i;
+			Gizmos.billboardText(name + " (" + Math.round(eye.distanceTo(center)) + "m)",
+				new Vec3(point.x() + 0.5, by + 1.6, point.z() + 0.5), TextGizmo.Style.whiteAndCentered()).setAlwaysOnTop();
+		}
+
 		for (Waypoint w : AdvancedNucRunsClient.WAYPOINTS.list()) {
 			Gizmos.cuboid(new AABB(w.x(), w.y(), w.z(), w.x() + 1.0, w.y() + 1.0, w.z() + 1.0), BOX_STYLE)
 				.setAlwaysOnTop();

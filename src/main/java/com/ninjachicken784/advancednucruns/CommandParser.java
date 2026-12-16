@@ -14,7 +14,7 @@ public final class CommandParser {
 		"Usage: /anc JT | /anc Jungle Temple | /anc WP | /anc Waypoints"
 			+ " | /anc Clear all | /anc Clear waypoint <number>"
 			+ " | /anc Timer start | /anc Timer reset | /anc GUI | /anc Tracker"
-			+ " | /anc Goal | /anc Run <time> | /anc Stats reset";
+			+ " | /anc Etherwarp Start | /anc Etherwarp End | /anc Goal | /anc Run <time> | /anc Stats reset";
 
 	private static final String TIMER_USAGE = "Usage: /anc Timer start | /anc Timer reset | /anc Timer move";
 	private static final String RUN_USAGE =
@@ -22,6 +22,8 @@ public final class CommandParser {
 	private static final String GOAL_USAGE =
 		"Usage: /anc Goal <goal> <your runs>, for example /anc Goal 10000 3300 | /anc Goal <another goal>"
 			+ " | /anc Goal clear | /anc Goal clear <goal>";
+	private static final String ETHER_USAGE =
+		"Usage: /anc Etherwarp Start [y] | /anc Etherwarp End [x y z] | /anc Etherwarp Clear";
 	private static final String STATS_USAGE = "Usage: /anc Stats reset";
 
 	/** A longest test run, so a typo cannot overflow the time maths. */
@@ -40,6 +42,9 @@ public final class CommandParser {
 		"WP",
 		"Clear all",
 		"Clear waypoint 1",
+		"Etherwarp Start",
+		"Etherwarp End",
+		"Etherwarp Clear",
 		"Timer start",
 		"Timer reset",
 		"Timer move",
@@ -81,6 +86,14 @@ public final class CommandParser {
 
 		/** A simulated finished run of this length, for testing. */
 		record RunTest(long nanos) implements Action { }
+
+		/** Sets the Etherwarp start: where you stand, or only its height if y is given and a start exists. */
+		record EtherStart(Integer y) implements Action { }
+
+		/** Sets the Etherwarp end: where you stand, or the typed coordinates (all three, or none). */
+		record EtherEnd(Integer x, Integer y, Integer z) implements Action { }
+
+		record EtherClear() implements Action { }
 
 		/** Shows the goals in chat. */
 		record GoalShow() implements Action { }
@@ -144,10 +157,42 @@ public final class CommandParser {
 		if (t[0].equals("stats")) {
 			return parseStats(t);
 		}
+		if (t[0].equals("etherwarp") || t[0].equals("ether")) {
+			return parseEther(t);
+		}
 		if (t[0].equals("goal")) {
 			return parseGoal(t);
 		}
 		return new Action.Invalid(USAGE);
+	}
+
+	private static Action parseEther(String[] t) {
+		if (t.length >= 2 && t[1].equals("clear") && t.length == 2) {
+			return new Action.EtherClear();
+		}
+		if (t.length >= 2 && t[1].equals("start") && t.length <= 3) {
+			Integer y = t.length == 3 ? integer(t[2]) : null;
+			return t.length == 3 && y == null ? new Action.Invalid(ETHER_USAGE) : new Action.EtherStart(y);
+		}
+		if (t.length >= 2 && t[1].equals("end")) {
+			if (t.length == 2) {
+				return new Action.EtherEnd(null, null, null);
+			}
+			Integer x = t.length == 5 ? integer(t[2]) : null;
+			Integer y = t.length == 5 ? integer(t[3]) : null;
+			Integer z = t.length == 5 ? integer(t[4]) : null;
+			return x == null || y == null || z == null ? new Action.Invalid(ETHER_USAGE) : new Action.EtherEnd(x, y, z);
+		}
+		return new Action.Invalid(ETHER_USAGE);
+	}
+
+	/** A whole number that may be negative, or null. A trailing comma is ignored. */
+	private static Integer integer(String text) {
+		try {
+			return Integer.valueOf(text.replace(",", ""));
+		} catch (NumberFormatException e) {
+			return null;
+		}
 	}
 
 	private static Action parseGoal(String[] t) {
