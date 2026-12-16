@@ -51,6 +51,39 @@ final class EtherwarpCheck {
 		return unchecked;
 	}
 
+	/** What one warp runs into, and whether part of it could not be checked because it is not loaded. */
+	record Segment(List<Blocked> blocked, boolean missing) { }
+
+	/** Looks along the warp from the stand position (feet) to the landing X and Z. */
+	static Segment inspect(ClientLevel level, int fromX, int feetY, int fromZ, int toX, int toZ, int warp) {
+		int groundY = feetY - 1;
+		Vec3 eye = new Vec3(fromX + 0.5, feetY + EYE_HEIGHT, fromZ + 0.5);
+		Vec3 target = new Vec3(toX + 0.5, groundY + 1.0, toZ + 0.5);
+		BlockPos start = new BlockPos(fromX, groundY, fromZ);
+		BlockPos landing = new BlockPos(toX, groundY, toZ);
+		double length = eye.distanceTo(target);
+		Set<BlockPos> seen = new HashSet<>();
+		List<Blocked> found = new ArrayList<>();
+		boolean missing = false;
+		for (double t = 0; t <= length; t += STEP) {
+			Vec3 at = eye.lerp(target, t / length);
+			BlockPos pos = BlockPos.containing(at);
+			if (pos.equals(start) || pos.equals(landing) || !seen.add(pos)) {
+				continue;
+			}
+			if (!level.hasChunkAt(pos)) {
+				missing = true;
+				continue;
+			}
+			BlockState state = level.getBlockState(pos);
+			// Stone and the like can be mined out, so only gemstones (glass and glass panes) count.
+			if (BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().contains("glass")) {
+				found.add(new Blocked(warp, pos.immutable(), state.getBlock().getName().getString()));
+			}
+		}
+		return new Segment(found, missing);
+	}
+
 	/** Checks every warp of the current route. */
 	static void scan() {
 		ClientLevel level = Minecraft.getInstance().level;
@@ -65,31 +98,9 @@ final class EtherwarpCheck {
 		for (int i = 0; i + 1 < points.size(); i++) {
 			EtherwarpRoute.Point from = points.get(i);
 			EtherwarpRoute.Point to = points.get(i + 1);
-			int groundY = from.y() - 1;
-			Vec3 eye = new Vec3(from.x() + 0.5, from.y() - 1 + 1 + EYE_HEIGHT, from.z() + 0.5);
-			Vec3 target = new Vec3(to.x() + 0.5, groundY + 1.0, to.z() + 0.5);
-			BlockPos start = new BlockPos(from.x(), groundY, from.z());
-			BlockPos landing = new BlockPos(to.x(), groundY, to.z());
-			double length = eye.distanceTo(target);
-			Set<BlockPos> seen = new HashSet<>();
-			boolean missing = false;
-			for (double t = 0; t <= length; t += STEP) {
-				Vec3 at = eye.lerp(target, t / length);
-				BlockPos pos = BlockPos.containing(at);
-				if (pos.equals(start) || pos.equals(landing) || !seen.add(pos)) {
-					continue;
-				}
-				if (!level.hasChunkAt(pos)) {
-					missing = true;
-					continue;
-				}
-				BlockState state = level.getBlockState(pos);
-				// Stone and the like can be mined out, so only gemstones (glass and glass panes) count.
-				if (BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().contains("glass")) {
-					found.add(new Blocked(i + 1, pos.immutable(), state.getBlock().getName().getString()));
-				}
-			}
-			if (missing) {
+			Segment segment = inspect(level, from.x(), from.y(), from.z(), to.x(), to.z(), i + 1);
+			found.addAll(segment.blocked());
+			if (segment.missing()) {
 				notLoaded++;
 			}
 		}

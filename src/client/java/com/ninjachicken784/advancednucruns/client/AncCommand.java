@@ -152,35 +152,22 @@ final class AncCommand {
 	/** Plans the Etherwarp route and says in chat what came out, or what is wrong with it. */
 	private static void etherReport(FabricClientCommandSource source) {
 		var route = AdvancedNucRunsClient.ETHERWARP;
-		var plan = route.recompute();
 		if (route.start() != null && route.end() == null) {
 			var start = route.start();
 			source.sendFeedback(Component.literal("Etherwarp start set at " + start.x() + " " + start.y() + " " + start.z()
-				+ ". Now set the end: /anc Etherwarp End (where you stand) or /anc Etherwarp End <x> <y> <z>."));
-		} else if (!plan.ok()) {
-			source.sendError(Component.literal("Etherwarp route does not fit, a window opened."));
-			String error = plan.error();
-			int suggested = plan.suggestedStartY();
-			RunHud.requestScreen(() -> new EtherwarpDialog(error, suggested));
-		} else if (route.end() != null) {
-			source.sendFeedback(Component.literal("Etherwarp route: " + (plan.points().size() - 1) + " warps. The red boxes are where you stand."));
-			etherCheck(source);
+				+ ". Now set the end: /anc Etherwarp End (where you stand)."));
+			return;
 		}
-	}
-
-	/** Says in chat which warps have a block in the way. */
-	private static void etherCheck(FabricClientCommandSource source) {
-		EtherwarpCheck.scan();
-		var blocked = EtherwarpCheck.blocked();
-		for (EtherwarpCheck.Blocked b : blocked) {
-			source.sendError(Component.literal("Warp " + b.warp() + " has a gemstone in the way: " + b.name() + " at "
-				+ b.pos().getX() + " " + b.pos().getY() + " " + b.pos().getZ() + " (orange box)."));
+		EtherwarpPlanner.Result result = EtherwarpPlanner.refresh();
+		if (result.ok()) {
+			source.sendFeedback(Component.literal(result.message()));
+		} else {
+			source.sendError(Component.literal(result.message()));
 		}
-		if (EtherwarpCheck.unchecked() > 0) {
-			source.sendFeedback(Component.literal(EtherwarpCheck.unchecked()
-				+ " warps are too far away to check yet, the check updates when you get closer."));
-		} else if (blocked.isEmpty()) {
-			source.sendFeedback(Component.literal("No gemstones in the way of the warps."));
+		if (result.problem() != null) {
+			String problem = result.problem();
+			int suggested = result.suggestedStartY();
+			RunHud.requestScreen(() -> new EtherwarpDialog(problem, suggested));
 		}
 	}
 

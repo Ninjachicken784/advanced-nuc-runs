@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-import com.ninjachicken784.advancednucruns.EtherwarpRoute;
 
 /**
  * The window that opens when the Etherwarp route does not fit: it says why, and one click changes
@@ -103,13 +102,11 @@ final class EtherwarpDialog extends Screen {
 		double y = event.y();
 		if (y >= buttonTop && y < buttonTop + 18) {
 			if (x >= fixX && x < fixX + fixWidth) {
-				EtherwarpRoute route = AdvancedNucRunsClient.ETHERWARP;
-				route.setStartY(suggestedY);
-				EtherwarpRoute.Plan plan = route.recompute();
+				AdvancedNucRunsClient.ETHERWARP.setStartY(suggestedY);
+				EtherwarpPlanner.Result result = EtherwarpPlanner.refresh();
 				onClose();
-				if (plan.ok()) {
-					AdvancedNucRunsClient.chatNotice("Etherwarp route: " + (plan.points().size() - 1)
-						+ " warps. The red boxes are where you stand. Blocks in the way show as orange boxes.");
+				if (result.message() != null && !result.message().isEmpty()) {
+					AdvancedNucRunsClient.chatNotice(result.message());
 				}
 				return true;
 			}

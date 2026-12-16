@@ -64,6 +64,11 @@ public final class EtherwarpRoute {
 		return plan;
 	}
 
+	/** Replaces the planned stops, for a route that goes around something. Cleared by the next {@link #recompute}. */
+	public synchronized void setPoints(List<Point> points) {
+		plan = new Plan(List.copyOf(points), null, start == null ? 0 : start.y());
+	}
+
 	/** Plans the route from the start and end that were set. */
 	public synchronized Plan recompute() {
 		plan = start == null || end == null ? new Plan(List.of(), null, 0) : plan(start, end);
