@@ -82,6 +82,8 @@ final class AncCommand {
 			RunHud.requestMenuScreen();
 		} else if (action instanceof CommandParser.Action.SessionReset) {
 			SessionActions.reset();
+		} else if (action instanceof CommandParser.Action.EtherAvoid) {
+			source.sendFeedback(Component.literal(EtherwarpPlanner.avoidLookedAtBlock()));
 		} else if (action instanceof CommandParser.Action.EtherClear) {
 			AdvancedNucRunsClient.ETHERWARP.clear();
 			source.sendFeedback(Component.literal("Etherwarp route cleared."));

@@ -37,7 +37,7 @@ final class EtherwarpPlanner {
 		}
 
 		EtherwarpReroute.Check free = (fx, fy, fz, tx, tz) -> {
-			EtherwarpCheck.Segment segment = EtherwarpCheck.inspect(level, fx, fy, fz, tx, tz, 0);
+			EtherwarpCheck.Segment segment = EtherwarpCheck.inspect(level, fx, fy, fz, tx, tz, 0, fy != AdvancedNucRunsClient.ETHERWARP.start().y());
 			return segment.blocked().isEmpty();
 		};
 		EtherwarpRoute.Point start = route.start();
@@ -46,21 +46,44 @@ final class EtherwarpPlanner {
 		if (around != null) {
 			route.setPoints(around);
 			EtherwarpCheck.scan();
-			return new Result(done(warps, "A gemstone was in the way, the route goes around it. ", true), null, 0, true);
+			return new Result(done(warps, "Something was in the way, the route goes around it. ", true), null, 0, true);
 		}
 		for (int extra = 1; extra <= MAX_EXTRA_WARPS; extra++) {
 			int total = warps + extra;
 			EtherwarpRoute.Point higherEnd = new EtherwarpRoute.Point(end.x(), start.y() + EtherwarpRoute.RISE * total, end.z());
 			if (EtherwarpReroute.find(start, higherEnd, total, free) != null) {
 				int startY = end.y() - EtherwarpRoute.RISE * total;
-				return new Result("A gemstone is in the way and there is no way around it, a window opened.",
-					"A gemstone is in the way, and the route cannot go around it with " + warps + " warps. With " + extra
+				return new Result("Something is in the way and there is no way around it, a window opened.",
+					"Something is in the way, and the route cannot go around it with " + warps + " warps. With " + extra
 						+ " more " + (extra == 1 ? "warp" : "warps") + " it can. That means the Start Y has to be " + startY + ".",
 					startY, false);
 			}
 		}
-		return new Result("A gemstone is in the way and there is no way around it, even with " + MAX_EXTRA_WARPS
+		return new Result("Something is in the way and there is no way around it, even with " + MAX_EXTRA_WARPS
 			+ " more warps. Move the Start or End.", null, 0, false);
+	}
+
+	/** Adds the block the player looks at to the avoid list and plans the route again. Returns what to tell the player. */
+	static String avoidLookedAtBlock() {
+		Minecraft client = Minecraft.getInstance();
+		if (client.player == null || client.level == null) {
+			return "Not in a world.";
+		}
+		net.minecraft.world.phys.HitResult hit = client.player.pick(30.0, 1.0f, false);
+		if (!(hit instanceof net.minecraft.world.phys.BlockHitResult blockHit)
+			|| hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+			return "Look at a block first (within 30 blocks), then try again.";
+		}
+		var block = client.level.getBlockState(blockHit.getBlockPos()).getBlock();
+		String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).toString();
+		String name = block.getName().getString();
+		boolean added = AdvancedNucRunsClient.SETTINGS.addAvoid(id);
+		GuiConfig.save();
+		String text = (added ? "Etherwarp avoids " : "Already avoiding ") + name + " (" + id + ").";
+		if (AdvancedNucRunsClient.ETHERWARP.start() != null && AdvancedNucRunsClient.ETHERWARP.end() != null) {
+			text += " " + refresh().message();
+		}
+		return text;
 	}
 
 	private static String done(int warps, String prefix, boolean rerouted) {

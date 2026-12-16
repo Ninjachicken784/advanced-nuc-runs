@@ -45,6 +45,7 @@ public final class CommandParser {
 		"Etherwarp Start",
 		"Etherwarp End",
 		"Etherwarp Clear",
+		"Etherwarp Avoid",
 		"Timer start",
 		"Timer reset",
 		"Timer move",
@@ -94,6 +95,9 @@ public final class CommandParser {
 		record EtherEnd(Integer x, Integer y, Integer z) implements Action { }
 
 		record EtherClear() implements Action { }
+
+		/** Adds the block you are looking at to the blocks the Etherwarp route goes around. */
+		record EtherAvoid() implements Action { }
 
 		/** Shows the goals in chat. */
 		record GoalShow() implements Action { }
@@ -167,6 +171,9 @@ public final class CommandParser {
 	}
 
 	private static Action parseEther(String[] t) {
+		if (t.length == 2 && t[1].equals("avoid")) {
+			return new Action.EtherAvoid();
+		}
 		if (t.length >= 2 && t[1].equals("clear") && t.length == 2) {
 			return new Action.EtherClear();
 		}

@@ -29,6 +29,7 @@ final class MenuScreen extends Screen {
 		TRACKER("Tracker"),
 		GUI("GUI"),
 		GOALS("Goals"),
+		ETHERWARP("Etherwarp"),
 		HISTORY("History");
 
 		final String label;
@@ -152,6 +153,7 @@ final class MenuScreen extends Screen {
 			case TRACKER -> drawTracker(graphics, mouseX, mouseY, contentLeft, contentRight, contentTop);
 			case GUI -> drawGui(graphics, mouseX, mouseY, contentLeft, contentRight, contentTop);
 			case GOALS -> drawGoals(graphics, mouseX, mouseY, contentLeft, contentRight, contentTop);
+			case ETHERWARP -> drawEtherwarp(graphics, mouseX, mouseY, contentLeft, contentRight, contentTop);
 			case HISTORY -> drawHistory(graphics, mouseX, mouseY, contentLeft, contentRight, contentTop, contentBottom);
 		}
 
@@ -269,6 +271,27 @@ final class MenuScreen extends Screen {
 		row(graphics, mouseX, mouseY, left, right, y, "Change GUI",
 			"Move, resize or hide every box.",
 			"Open", WHITE, () -> Minecraft.getInstance().gui.setScreen(new GuiEditScreen(this)));
+	}
+
+	private void drawEtherwarp(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int left, int right, int y) {
+		y = row(graphics, mouseX, mouseY, left, right, y, "Avoid a block",
+			"Look at a block the route must go around (one that grows back), then click. All blocks of that type are avoided, like glass.",
+			"Add looked-at", WHITE, () -> {
+				Minecraft.getInstance().gui.setScreen(null);
+				AdvancedNucRunsClient.chatNotice(EtherwarpPlanner.avoidLookedAtBlock());
+			});
+		y = row(graphics, mouseX, mouseY, left, right, y, "Forget avoided blocks",
+			"Back to avoiding only glass.", "Clear", RED, () -> {
+				settings().clearAvoid();
+				saveSettings();
+			});
+		y += 4;
+		List<String> avoided = settings().avoidBlocks();
+		String text = avoided.isEmpty() ? "Avoided blocks: only glass." : "Avoided blocks: glass, " + String.join(", ", avoided);
+		for (String line : wrap(text, right - left)) {
+			graphics.text(this.font, line, left, y, AQUA);
+			y += this.font.lineHeight + 2;
+		}
 	}
 
 	private void drawGoals(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int left, int right, int y) {
