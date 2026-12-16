@@ -76,16 +76,33 @@ public final class EtherwarpRoute {
 		boolean xFirst = Math.abs(dx) >= Math.abs(dz);
 		int firstLength = xFirst ? Math.abs(dx) : Math.abs(dz);
 		int secondLength = xFirst ? Math.abs(dz) : Math.abs(dx);
-		int steps = steps(firstLength) + steps(secondLength);
-		if (steps == 0) {
+		int minSteps = steps(firstLength) + steps(secondLength);
+		if (minSteps == 0) {
 			return new Plan(List.of(), "Start and End are the same spot.", from.y());
 		}
-		int needed = steps * RISE;
-		if (to.y() - from.y() != needed) {
-			int suggested = to.y() - needed;
-			return new Plan(List.of(), "This route needs " + steps + (steps == 1 ? " warp" : " warps") + " of up to " + STEP
-				+ " blocks, each followed by " + RISE + " blocks up. So End Y should be Start Y + " + needed + ", but it is "
-				+ (to.y() - from.y()) + " higher. Change the Start Y to " + suggested + ".", suggested);
+		int rise = to.y() - from.y();
+		if (rise % RISE != 0 || rise / RISE < minSteps) {
+			int suggested = to.y() - minSteps * RISE;
+			return new Plan(List.of(), "The way from Start to End needs at least " + minSteps + (minSteps == 1 ? " warp" : " warps")
+				+ " (" + STEP + " blocks at most each, then " + RISE + " up), so End should be " + minSteps * RISE
+				+ " higher than Start (or more, in steps of " + RISE + "). It is " + rise + " higher.", suggested);
+		}
+
+		// More warps than the distance needs: the warps are made shorter so the height fits.
+		int steps = rise / RISE;
+		int firstSteps;
+		int secondSteps;
+		if (steps == minSteps) {
+			firstSteps = steps(firstLength);
+			secondSteps = steps(secondLength);
+		} else if (secondLength == 0) {
+			firstSteps = steps;
+			secondSteps = 0;
+		} else {
+			double share = (double) firstLength / (firstLength + secondLength);
+			firstSteps = (int) Math.round(steps * share);
+			firstSteps = Math.max(steps(firstLength), Math.min(firstSteps, steps - steps(secondLength)));
+			secondSteps = steps - firstSteps;
 		}
 
 		List<Point> points = new ArrayList<>();
@@ -96,11 +113,19 @@ public final class EtherwarpRoute {
 		int firstSign = Integer.signum(xFirst ? dx : dz);
 		int secondSign = Integer.signum(xFirst ? dz : dx);
 		for (int leg = 0; leg < 2; leg++) {
-			int left = leg == 0 ? firstLength : secondLength;
+			int length = leg == 0 ? firstLength : secondLength;
+			int count = leg == 0 ? firstSteps : secondSteps;
 			int sign = leg == 0 ? firstSign : secondSign;
 			boolean alongX = (leg == 0) == xFirst;
-			while (left > 0) {
-				int move = Math.min(STEP, left);
+			boolean spread = steps != minSteps;
+			int left = length;
+			for (int i = 0; i < count; i++) {
+				int move;
+				if (spread) {
+					move = left / (count - i) + (left % (count - i) == 0 ? 0 : 1);
+				} else {
+					move = Math.min(STEP, left);
+				}
 				left -= move;
 				if (alongX) {
 					x += sign * move;

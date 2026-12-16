@@ -158,8 +158,10 @@ final class AncCommand {
 			source.sendFeedback(Component.literal("Etherwarp start set at " + start.x() + " " + start.y() + " " + start.z()
 				+ ". Now set the end: /anc Etherwarp End (where you stand) or /anc Etherwarp End <x> <y> <z>."));
 		} else if (!plan.ok()) {
-			source.sendError(Component.literal("Etherwarp route does not fit! " + plan.error()
-				+ " Use /anc Etherwarp Start " + plan.suggestedStartY() + " to change it."));
+			source.sendError(Component.literal("Etherwarp route does not fit, a window opened."));
+			String error = plan.error();
+			int suggested = plan.suggestedStartY();
+			RunHud.requestScreen(() -> new EtherwarpDialog(error, suggested));
 		} else if (route.end() != null) {
 			source.sendFeedback(Component.literal("Etherwarp route: " + (plan.points().size() - 1) + " warps. The red boxes are where you stand."));
 		}

@@ -105,7 +105,7 @@ Plans a staircase of etherwarps (61 blocks along, then a pillar of 3 up, the top
 
 - `/anc Etherwarp Start`: the start is where you stand. `/anc Etherwarp Start 72` changes only its height.
 - `/anc Etherwarp End`: the end is where you stand, or `/anc Etherwarp End <x> <y> <z>` for coordinates (the start is then where you stand, if you set none). The route goes straight, or with one 90 degree turn when X and Z both differ.
-- If the heights do not fit (End Y must be Start Y + 3 per warp) it says so in red chat and tells you which Start Y to use.
+- End Y must be Start Y + 3 per warp. If the route is short for that height, the warps are made shorter (for example 40 blocks each) so it fits. If it cannot fit, a window opens that says why, and one click on **Change Start Y to ...** fixes it.
 - `/anc Etherwarp Clear` removes it. The Jungle Temple waypoints are unchanged.
 
 ### Goals

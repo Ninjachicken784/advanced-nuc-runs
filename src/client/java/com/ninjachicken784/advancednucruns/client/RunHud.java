@@ -58,6 +58,10 @@ final class RunHud {
 	}
 
 	/** Asks for the /anc menu to open the same way. */
+	static void requestScreen(Supplier<Screen> screen) {
+		pendingScreen = screen;
+	}
+
 	static void requestMenuScreen() {
 		pendingScreen = MenuScreen::new;
 	}
