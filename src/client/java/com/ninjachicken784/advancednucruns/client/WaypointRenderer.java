@@ -59,7 +59,7 @@ final class WaypointRenderer {
 			var pos = b.pos();
 			Gizmos.cuboid(new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.0, pos.getZ() + 1.0),
 				BLOCKED_STYLE).setAlwaysOnTop();
-			Gizmos.billboardText("In the way: " + b.name(), new Vec3(pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5),
+			Gizmos.billboardText("Gemstone in the way: " + b.name(), new Vec3(pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5),
 				TextGizmo.Style.whiteAndCentered()).setAlwaysOnTop();
 		}
 

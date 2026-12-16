@@ -8,6 +8,7 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -83,7 +84,8 @@ final class EtherwarpCheck {
 					continue;
 				}
 				BlockState state = level.getBlockState(pos);
-				if (!state.getCollisionShape(level, pos).isEmpty()) {
+				// Stone and the like can be mined out, so only gemstones (glass and glass panes) count.
+				if (BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().contains("glass")) {
 					found.add(new Blocked(i + 1, pos.immutable(), state.getBlock().getName().getString()));
 				}
 			}

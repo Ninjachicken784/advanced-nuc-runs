@@ -173,14 +173,14 @@ final class AncCommand {
 		EtherwarpCheck.scan();
 		var blocked = EtherwarpCheck.blocked();
 		for (EtherwarpCheck.Blocked b : blocked) {
-			source.sendError(Component.literal("Warp " + b.warp() + " is blocked by " + b.name() + " at "
+			source.sendError(Component.literal("Warp " + b.warp() + " has a gemstone in the way: " + b.name() + " at "
 				+ b.pos().getX() + " " + b.pos().getY() + " " + b.pos().getZ() + " (orange box)."));
 		}
 		if (EtherwarpCheck.unchecked() > 0) {
 			source.sendFeedback(Component.literal(EtherwarpCheck.unchecked()
 				+ " warps are too far away to check yet, the check updates when you get closer."));
 		} else if (blocked.isEmpty()) {
-			source.sendFeedback(Component.literal("Nothing in the way of the warps."));
+			source.sendFeedback(Component.literal("No gemstones in the way of the warps."));
 		}
 	}
 
