@@ -5,14 +5,14 @@ import java.util.List;
 
 /**
  * Plans a staircase of etherwarps from a start to an end point. One warp goes {@link #STEP} blocks
- * along the ground, then a pillar of {@link #RISE} blocks is built, and the top of the pillar is
+ * along the ground, then a pillar is built that is {@link #RISE} blocks higher than the ground you landed on (3 blocks tall with the landing block), and the top of the pillar is
  * where the next warp starts. The route goes straight when start and end share an X or a Z, and
  * otherwise makes one 90 degree turn (the longer way first). Points are the player's feet
  * position (the block you stand on is one lower). Contains no Minecraft code, so it can be tested on its own.
  */
 public final class EtherwarpRoute {
 	public static final int STEP = 61;
-	public static final int RISE = 3;
+	public static final int RISE = 2;
 
 	/** One stop of the route, where the player stands. */
 	public record Point(int x, int y, int z) { }

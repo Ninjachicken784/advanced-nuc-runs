@@ -20,6 +20,8 @@ import com.ninjachicken784.advancednucruns.Waypoint;
 final class WaypointRenderer {
 	private static final int RED = ARGB.color(255, 255, 0, 0);
 	private static final int RED_FILL = ARGB.color(70, 255, 0, 0);
+	private static final int ORANGE = ARGB.color(255, 255, 140, 0);
+	private static final GizmoStyle BLOCKED_STYLE = GizmoStyle.strokeAndFill(ORANGE, 3.0f, ARGB.color(90, 255, 140, 0));
 	private static final float OUTLINE_WIDTH = 3.0f;
 	private static final GizmoStyle BOX_STYLE = GizmoStyle.strokeAndFill(RED, OUTLINE_WIDTH, RED_FILL);
 
@@ -51,6 +53,14 @@ final class WaypointRenderer {
 			String name = i == 0 ? "Start" : i == points.size() - 1 ? "End" : "Warp " + i;
 			Gizmos.billboardText(name + " (" + Math.round(eye.distanceTo(center)) + "m)",
 				new Vec3(point.x() + 0.5, by + 1.6, point.z() + 0.5), TextGizmo.Style.whiteAndCentered()).setAlwaysOnTop();
+		}
+
+		for (EtherwarpCheck.Blocked b : EtherwarpCheck.blocked()) {
+			var pos = b.pos();
+			Gizmos.cuboid(new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.0, pos.getZ() + 1.0),
+				BLOCKED_STYLE).setAlwaysOnTop();
+			Gizmos.billboardText("In the way: " + b.name(), new Vec3(pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5),
+				TextGizmo.Style.whiteAndCentered()).setAlwaysOnTop();
 		}
 
 		for (Waypoint w : AdvancedNucRunsClient.WAYPOINTS.list()) {

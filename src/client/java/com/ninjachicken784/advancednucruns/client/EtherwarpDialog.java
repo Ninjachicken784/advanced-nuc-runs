@@ -109,7 +109,7 @@ final class EtherwarpDialog extends Screen {
 				onClose();
 				if (plan.ok()) {
 					AdvancedNucRunsClient.chatNotice("Etherwarp route: " + (plan.points().size() - 1)
-						+ " warps. The red boxes are where you stand.");
+						+ " warps. The red boxes are where you stand. Blocks in the way show as orange boxes.");
 				}
 				return true;
 			}

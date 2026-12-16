@@ -90,6 +90,7 @@ public class AdvancedNucRunsClient implements ClientModInitializer {
 
 		WaypointRenderer.register();
 		ChestFinderClient.register();
+		EtherwarpCheck.register();
 		RunHud.register();
 		HudVisibility.register();
 		RunChatListener.register();

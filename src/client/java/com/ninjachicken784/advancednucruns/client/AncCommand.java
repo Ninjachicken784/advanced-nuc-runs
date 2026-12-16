@@ -164,6 +164,23 @@ final class AncCommand {
 			RunHud.requestScreen(() -> new EtherwarpDialog(error, suggested));
 		} else if (route.end() != null) {
 			source.sendFeedback(Component.literal("Etherwarp route: " + (plan.points().size() - 1) + " warps. The red boxes are where you stand."));
+			etherCheck(source);
+		}
+	}
+
+	/** Says in chat which warps have a block in the way. */
+	private static void etherCheck(FabricClientCommandSource source) {
+		EtherwarpCheck.scan();
+		var blocked = EtherwarpCheck.blocked();
+		for (EtherwarpCheck.Blocked b : blocked) {
+			source.sendError(Component.literal("Warp " + b.warp() + " is blocked by " + b.name() + " at "
+				+ b.pos().getX() + " " + b.pos().getY() + " " + b.pos().getZ() + " (orange box)."));
+		}
+		if (EtherwarpCheck.unchecked() > 0) {
+			source.sendFeedback(Component.literal(EtherwarpCheck.unchecked()
+				+ " warps are too far away to check yet, the check updates when you get closer."));
+		} else if (blocked.isEmpty()) {
+			source.sendFeedback(Component.literal("Nothing in the way of the warps."));
 		}
 	}
 
