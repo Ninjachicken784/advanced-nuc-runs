@@ -398,6 +398,6 @@ final class TrackerScreen extends Screen {
 	public void onClose() {
 		commit();
 		TrackerStore.save();
-		Minecraft.getInstance().gui.setScreen(parent);
+		Minecraft.getInstance().setScreen(parent);
 	}
 }

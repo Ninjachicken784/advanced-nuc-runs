@@ -1,6 +1,6 @@
 # Advanced NUC Runs
 
-Client-side Fabric mod for Minecraft **26.2**. It marks Nucleus run waypoints as red boxes that show through walls, times your runs, and shows your run time, PB and average on screen.
+Client-side Fabric mod for Minecraft **26.1.2**. It marks Nucleus run waypoints as red boxes that show through walls, times your runs, and shows your run time, PB and average on screen.
 
 Needs Fabric Loader, Fabric API and Java 25.
 
@@ -98,15 +98,6 @@ Off by default. Turn it on in `/anc` > `Tracker` > `Tools Tracker`. No commands 
 - **Timer:** starts when you open your first chest in the Crystal Hollows. Click `Pause` / `Resume` or `Reset` on the box (works with chat open). It stops by itself after 15 minutes without a chest or find, and that break is not counted.
 - **Chest finder:** hold the Metal Detector. The mod reads the `TREASURE: 7.3m` distance and works out the chest after every reading (no standing still), then draws a gold box, a label and a line to it, through walls. Walk up to a Keeper once per game so it knows where the Mines are. If several spots still fit, the best gets the line and the others are outlined as `maybe`. Opening the chest clears it for the next one.
 
-
-### Etherwarp route
-
-Plans a staircase of etherwarps (61 blocks along, then a pillar 3 blocks tall including the block you land on, so the top is 2 higher; the top is where the next warp starts) and draws a red box on every block you stand on.
-
-- `/anc Etherwarp Start`: the start is where you stand. `/anc Etherwarp Start 72` changes only its height.
-- `/anc Etherwarp End`: the end is where you stand, or `/anc Etherwarp End <x> <y> <z>` for coordinates (the start is then where you stand, if you set none). The route goes straight, or with one 90 degree turn when X and Z both differ.
-- End Y must be Start Y + 2 per warp. If the route is short for that height, the warps are made shorter (for example 40 blocks each) so it fits. Every warp is also checked for gemstones in the way (glass, you cannot warp through it, and cannot mine it out like stone): they get an orange box. The mod then plans the route around them by itself (bending and shortening the warps, same number of warps). If that is not possible with that many warps, a window tells you how many more warps it needs and offers the Start Y for it. Stone and other blocks are ignored, you mine them out. A warp needs a clear line from your eyes to the landing block, 2 free blocks above the landing block and 2 free blocks above where you stand, and all of that is checked. For blocks that grow back, look at one and use `/anc Etherwarp Avoid` (or `/anc` > Etherwarp > Add looked-at): all blocks of that type are then avoided like glass. Only loaded blocks can be checked, so far away warps are checked again as you get closer. If it cannot fit, a window opens that says why, and one click on **Change Start Y to ...** fixes it.
-- `/anc Etherwarp Clear` removes it. The Jungle Temple waypoints are unchanged.
 
 ### Goals
 

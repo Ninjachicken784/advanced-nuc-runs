@@ -1,9 +1,6 @@
 package com.ninjachicken784.advancednucruns;
 
-import java.util.List;
 import java.util.Properties;
-import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * The on/off switches of the mod, set from the /anc menu: the whole mod, the tracker, the GUI
@@ -22,7 +19,6 @@ public final class ModSettings {
 	private volatile boolean guiEnabled = true;
 	private volatile boolean toolsEnabled = false;
 	private volatile Visibility visibility = Visibility.ALWAYS;
-	private final Set<String> avoidBlocks = new TreeSet<>();
 
 	/** False turns everything off except the /anc command itself. */
 	public boolean modEnabled() {
@@ -60,23 +56,6 @@ public final class ModSettings {
 		toolsEnabled = on;
 	}
 
-	/** Block ids (such as "minecraft:iron_ore") the Etherwarp route goes around, as well as glass. */
-	public synchronized List<String> avoidBlocks() {
-		return List.copyOf(avoidBlocks);
-	}
-
-	public synchronized boolean avoids(String blockId) {
-		return avoidBlocks.contains(blockId);
-	}
-
-	public synchronized boolean addAvoid(String blockId) {
-		return avoidBlocks.add(blockId);
-	}
-
-	public synchronized void clearAvoid() {
-		avoidBlocks.clear();
-	}
-
 	public Visibility visibility() {
 		return visibility;
 	}
@@ -91,7 +70,6 @@ public final class ModSettings {
 		out.setProperty("settings.gui", Boolean.toString(guiEnabled));
 		out.setProperty("settings.tools", Boolean.toString(toolsEnabled));
 		out.setProperty("settings.visibility", visibility.name());
-		out.setProperty("settings.avoid", String.join(",", avoidBlocks()));
 	}
 
 	public void load(Properties in) {
@@ -99,14 +77,6 @@ public final class ModSettings {
 		trackerEnabled = Boolean.parseBoolean(in.getProperty("settings.tracker", "true").trim());
 		guiEnabled = Boolean.parseBoolean(in.getProperty("settings.gui", "true").trim());
 		toolsEnabled = Boolean.parseBoolean(in.getProperty("settings.tools", "false").trim());
-		synchronized (this) {
-			avoidBlocks.clear();
-			for (String id : in.getProperty("settings.avoid", "").split(",")) {
-				if (!id.isBlank()) {
-					avoidBlocks.add(id.trim());
-				}
-			}
-		}
 		try {
 			visibility = Visibility.valueOf(in.getProperty("settings.visibility", "ALWAYS").trim());
 		} catch (IllegalArgumentException e) {

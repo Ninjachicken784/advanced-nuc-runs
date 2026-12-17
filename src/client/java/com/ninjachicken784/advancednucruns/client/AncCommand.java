@@ -59,7 +59,6 @@ final class AncCommand {
 			Waypoint w = AdvancedNucRunsClient.WAYPOINTS.addManual(pos.getX(), pos.getY(), pos.getZ());
 			source.sendFeedback(Component.literal("Waypoint set: " + describe(w)));
 		} else if (action instanceof CommandParser.Action.ClearAll) {
-			AdvancedNucRunsClient.ETHERWARP.clear();
 			int count = AdvancedNucRunsClient.WAYPOINTS.clearAll();
 			source.sendFeedback(Component.literal("Cleared " + count + (count == 1 ? " waypoint." : " waypoints.")));
 		} else if (action instanceof CommandParser.Action.ClearOne clearOne) {
@@ -82,35 +81,6 @@ final class AncCommand {
 			RunHud.requestMenuScreen();
 		} else if (action instanceof CommandParser.Action.SessionReset) {
 			SessionActions.reset();
-		} else if (action instanceof CommandParser.Action.EtherAvoid) {
-			source.sendFeedback(Component.literal(EtherwarpPlanner.avoidLookedAtBlock()));
-		} else if (action instanceof CommandParser.Action.EtherClear) {
-			AdvancedNucRunsClient.ETHERWARP.clear();
-			source.sendFeedback(Component.literal("Etherwarp route cleared."));
-		} else if (action instanceof CommandParser.Action.EtherStart start) {
-			BlockPos pos = source.getPlayer().blockPosition();
-			if (start.y() != null && AdvancedNucRunsClient.ETHERWARP.start() != null) {
-				AdvancedNucRunsClient.ETHERWARP.setStartY(start.y());
-			} else {
-				AdvancedNucRunsClient.ETHERWARP.setStart(pos.getX(), start.y() != null ? start.y() : pos.getY(), pos.getZ());
-			}
-			etherReport(source);
-		} else if (action instanceof CommandParser.Action.EtherEnd end) {
-			BlockPos pos = source.getPlayer().blockPosition();
-			if (end.x() != null) {
-				if (AdvancedNucRunsClient.ETHERWARP.start() == null) {
-					// Only the end was given: the start is where you stand now.
-					AdvancedNucRunsClient.ETHERWARP.setStart(pos.getX(), pos.getY(), pos.getZ());
-				}
-				AdvancedNucRunsClient.ETHERWARP.setEnd(end.x(), end.y(), end.z());
-			} else if (AdvancedNucRunsClient.ETHERWARP.start() == null) {
-				source.sendError(Component.literal("Stand at the start and type /anc Etherwarp End <x> <y> <z>, "
-					+ "or set the start first with /anc Etherwarp Start."));
-				return Command.SINGLE_SUCCESS;
-			} else {
-				AdvancedNucRunsClient.ETHERWARP.setEnd(pos.getX(), pos.getY(), pos.getZ());
-			}
-			etherReport(source);
 		} else if (action instanceof CommandParser.Action.GoalShow) {
 			source.sendFeedback(Component.literal(GoalHud.status()));
 		} else if (action instanceof CommandParser.Action.GoalSet set) {
@@ -149,28 +119,6 @@ final class AncCommand {
 
 	private static String rate(double value) {
 		return Double.isNaN(value) ? "--" : String.format(Locale.ROOT, "%.1f", value);
-	}
-
-	/** Plans the Etherwarp route and says in chat what came out, or what is wrong with it. */
-	private static void etherReport(FabricClientCommandSource source) {
-		var route = AdvancedNucRunsClient.ETHERWARP;
-		if (route.start() != null && route.end() == null) {
-			var start = route.start();
-			source.sendFeedback(Component.literal("Etherwarp start set at " + start.x() + " " + start.y() + " " + start.z()
-				+ ". Now set the end: /anc Etherwarp End (where you stand)."));
-			return;
-		}
-		EtherwarpPlanner.Result result = EtherwarpPlanner.refresh();
-		if (result.ok()) {
-			source.sendFeedback(Component.literal(result.message()));
-		} else {
-			source.sendError(Component.literal(result.message()));
-		}
-		if (result.problem() != null) {
-			String problem = result.problem();
-			int suggested = result.suggestedStartY();
-			RunHud.requestScreen(() -> new EtherwarpDialog(problem, suggested));
-		}
 	}
 
 	private static String describe(Waypoint w) {

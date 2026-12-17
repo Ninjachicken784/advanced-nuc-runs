@@ -51,7 +51,7 @@ final class MeterReader {
 		if (!HudVisibility.trackerOn()) {
 			return;
 		}
-		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> screen)
+		if (!(client.screen instanceof AbstractContainerScreen<?> screen)
 			|| !MeterMenuReader.isMeterTitle(screen.getTitle().getString())) {
 			return;
 		}

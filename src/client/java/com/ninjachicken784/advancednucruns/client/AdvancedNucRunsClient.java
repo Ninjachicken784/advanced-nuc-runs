@@ -56,8 +56,6 @@ public class AdvancedNucRunsClient implements ClientModInitializer {
 	public static final DivanTracker DIVAN = new DivanTracker();
 
 	/** Your run goals, entered with /anc Goal. */
-	public static final com.ninjachicken784.advancednucruns.EtherwarpRoute ETHERWARP =
-		new com.ninjachicken784.advancednucruns.EtherwarpRoute();
 	public static final GoalTracker GOALS = new GoalTracker();
 
 	/** The on/off switches from the /anc menu. */
@@ -90,7 +88,6 @@ public class AdvancedNucRunsClient implements ClientModInitializer {
 
 		WaypointRenderer.register();
 		ChestFinderClient.register();
-		EtherwarpCheck.register();
 		RunHud.register();
 		HudVisibility.register();
 		RunChatListener.register();
