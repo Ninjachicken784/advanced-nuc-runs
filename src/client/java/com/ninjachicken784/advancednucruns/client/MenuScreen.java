@@ -255,7 +255,7 @@ final class MenuScreen extends Screen {
 			});
 		row(graphics, mouseX, mouseY, left, right, y, "Open Tracker",
 			"Change drops and runs, prices, rows on screen.",
-			"Open", WHITE, () -> Minecraft.getInstance().setScreen(new TrackerScreen(this)));
+			"Open", WHITE, () -> Minecraft.getInstance().gui.setScreen(new TrackerScreen(this)));
 	}
 
 	private void drawGui(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int left, int right, int y) {
@@ -268,7 +268,7 @@ final class MenuScreen extends Screen {
 			});
 		row(graphics, mouseX, mouseY, left, right, y, "Change GUI",
 			"Move, resize or hide every box.",
-			"Open", WHITE, () -> Minecraft.getInstance().setScreen(new GuiEditScreen(this)));
+			"Open", WHITE, () -> Minecraft.getInstance().gui.setScreen(new GuiEditScreen(this)));
 	}
 
 	private void drawGoals(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int left, int right, int y) {

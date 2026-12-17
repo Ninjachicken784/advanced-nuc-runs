@@ -71,16 +71,16 @@ final class RunHud {
 
 	private static void tick(Minecraft client) {
 		Supplier<Screen> pending = pendingScreen;
-		if (pending != null && client.screen == null) {
+		if (pending != null && client.gui.screen() == null) {
 			pendingScreen = null;
-			client.setScreen(pending.get());
+			client.gui.setScreen(pending.get());
 		}
 	}
 
 	private static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
 		// The move screen draws the boxes itself, so skip them here to avoid drawing twice.
-		if (client.screen instanceof GuiEditScreen) {
+		if (client.gui.screen() instanceof GuiEditScreen) {
 			return;
 		}
 		for (HudBox box : GuiConfig.ALL) {
