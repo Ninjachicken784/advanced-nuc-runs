@@ -40,7 +40,10 @@ final class ChestFinderClient {
 	private static final int YELLOW = ARGB.color(255, 255, 255, 85);
 	private static final GizmoStyle BEST_STYLE = GizmoStyle.strokeAndFill(GOLD, 3.0f, GOLD_FILL);
 	private static final GizmoStyle MAYBE_STYLE = GizmoStyle.stroke(YELLOW, 2.0f);
-	private static final int MAX_MAYBE = 6;
+	/** Every spot a chest could be at, before any reading has ruled some out. Thin and faint. */
+	private static final GizmoStyle POSSIBLE_STYLE = GizmoStyle.stroke(ARGB.color(170, 200, 200, 200), 1.0f);
+	/** Past this many spots left, only the one to walk to gets a label, so the screen stays readable. */
+	private static final int MAX_LABELS = 8;
 
 	private static volatile ChestFinder.Result result = ChestFinder.Result.NONE;
 	private static boolean keeperHintShown;
@@ -183,27 +186,62 @@ final class ChestFinderClient {
 		return true;
 	}
 
+	private static AABB boxOf(ChestFinder.Spot spot) {
+		return new AABB(spot.x(), spot.y(), spot.z(), spot.x() + 1.0, spot.y() + 1.0, spot.z() + 1.0);
+	}
+
+	private static Vec3 centerOf(ChestFinder.Spot spot) {
+		return new Vec3(spot.x() + 0.5, spot.y() + 0.5, spot.z() + 0.5);
+	}
+
 	static void render() {
 		Minecraft client = Minecraft.getInstance();
-		ChestFinder.Result current = result;
-		if (client.player == null || current.best() == null || !HudVisibility.toolsOn()) {
+		if (client.player == null || !HudVisibility.toolsOn() || !HudVisibility.inCrystalHollows()
+			|| !FINDER.hasCenter()) {
 			return;
 		}
-		Vec3 eye = client.player.getEyePosition();
+		ChestFinder.Result current = result;
 		List<ChestFinder.Spot> spots = current.spots();
-		for (int i = 0; i < Math.min(spots.size(), MAX_MAYBE); i++) {
-			ChestFinder.Spot spot = spots.get(i);
-			AABB box = new AABB(spot.x(), spot.y(), spot.z(), spot.x() + 1.0, spot.y() + 1.0, spot.z() + 1.0);
-			boolean best = i == 0;
-			Gizmos.cuboid(box, best ? BEST_STYLE : MAYBE_STYLE).setAlwaysOnTop();
-			Vec3 center = new Vec3(spot.x() + 0.5, spot.y() + 0.5, spot.z() + 0.5);
-			String label = (best ? (current.certain() ? "Treasure chest" : "Chest?") : "maybe") + " ("
-				+ Math.round(eye.distanceTo(center)) + "m)";
-			Gizmos.billboardText(label, new Vec3(spot.x() + 0.5, spot.y() + 1.6, spot.z() + 0.5),
+
+		// Nothing is ruled out yet (or no known spot fits): mark every place a chest can be.
+		if (spots.isEmpty()) {
+			for (ChestFinder.Spot spot : FINDER.allSpots()) {
+				Gizmos.cuboid(boxOf(spot), POSSIBLE_STYLE).setAlwaysOnTop();
+			}
+			return;
+		}
+
+		// Only the spots that still fit the readings are drawn. The one to walk to is the guess when
+		// the finder is sure, otherwise the nearest one, since walking there gives the next reading fastest.
+		Vec3 eye = client.player.getEyePosition();
+		ChestFinder.Spot target = current.best();
+		if (!current.certain()) {
+			double nearest = Double.MAX_VALUE;
+			for (ChestFinder.Spot spot : spots) {
+				double distance = eye.distanceTo(centerOf(spot));
+				if (distance < nearest) {
+					nearest = distance;
+					target = spot;
+				}
+			}
+		}
+
+		boolean labelAll = spots.size() <= MAX_LABELS;
+		for (ChestFinder.Spot spot : spots) {
+			boolean isTarget = spot == target;
+			Gizmos.cuboid(boxOf(spot), isTarget ? BEST_STYLE : MAYBE_STYLE).setAlwaysOnTop();
+			if (!isTarget && !labelAll) {
+				continue;
+			}
+			String label = isTarget
+				? (current.certain() ? "Treasure chest" : "Chest? " + spots.size() + " spots left")
+				: "maybe";
+			Gizmos.billboardText(label + " (" + Math.round(eye.distanceTo(centerOf(spot))) + "m)",
+				new Vec3(spot.x() + 0.5, spot.y() + 1.6, spot.z() + 0.5),
 				TextGizmo.Style.whiteAndCentered()).setAlwaysOnTop();
 		}
-		ChestFinder.Spot best = current.best();
+
 		Vec3 from = new Vec3(eye.x, eye.y - 0.6, eye.z);
-		Gizmos.line(from, new Vec3(best.x() + 0.5, best.y() + 0.5, best.z() + 0.5), GOLD, 2.0f).setAlwaysOnTop();
+		Gizmos.line(from, centerOf(target), GOLD, 2.0f).setAlwaysOnTop();
 	}
 }

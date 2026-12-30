@@ -73,6 +73,18 @@ public final class ChestFinder {
 		return hasCenter;
 	}
 
+	/** Every spot a chest can be at, measured from the center of the Mines. Empty until the center is known. */
+	public synchronized List<Spot> allSpots() {
+		List<Spot> spots = new ArrayList<>();
+		if (!hasCenter) {
+			return spots;
+		}
+		for (int[] offset : KNOWN_OFFSETS) {
+			spots.add(new Spot(centerX + offset[0], centerY + offset[1], centerZ + offset[2]));
+		}
+		return spots;
+	}
+
 	/** Forgets the center and every reading, for example after changing to another world. */
 	public synchronized void resetAll() {
 		hasCenter = false;
