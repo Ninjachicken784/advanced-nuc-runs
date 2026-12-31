@@ -18,6 +18,7 @@ public final class ModSettings {
 	private volatile boolean trackerEnabled = true;
 	private volatile boolean guiEnabled = true;
 	private volatile boolean toolsEnabled = false;
+	private volatile boolean dropAnimationEnabled = true;
 	private volatile Visibility visibility = Visibility.ALWAYS;
 
 	/** False turns everything off except the /anc command itself. */
@@ -56,6 +57,15 @@ public final class ModSettings {
 		toolsEnabled = on;
 	}
 
+	/** The spinning item and explosion that plays for Divan's Alloy and any drop worth 50m or more. */
+	public boolean dropAnimationEnabled() {
+		return dropAnimationEnabled;
+	}
+
+	public void setDropAnimationEnabled(boolean on) {
+		dropAnimationEnabled = on;
+	}
+
 	public Visibility visibility() {
 		return visibility;
 	}
@@ -69,6 +79,7 @@ public final class ModSettings {
 		out.setProperty("settings.tracker", Boolean.toString(trackerEnabled));
 		out.setProperty("settings.gui", Boolean.toString(guiEnabled));
 		out.setProperty("settings.tools", Boolean.toString(toolsEnabled));
+		out.setProperty("settings.dropAnimation", Boolean.toString(dropAnimationEnabled));
 		out.setProperty("settings.visibility", visibility.name());
 	}
 
@@ -77,6 +88,7 @@ public final class ModSettings {
 		trackerEnabled = Boolean.parseBoolean(in.getProperty("settings.tracker", "true").trim());
 		guiEnabled = Boolean.parseBoolean(in.getProperty("settings.gui", "true").trim());
 		toolsEnabled = Boolean.parseBoolean(in.getProperty("settings.tools", "false").trim());
+		dropAnimationEnabled = Boolean.parseBoolean(in.getProperty("settings.dropAnimation", "true").trim());
 		try {
 			visibility = Visibility.valueOf(in.getProperty("settings.visibility", "ALWAYS").trim());
 		} catch (IllegalArgumentException e) {

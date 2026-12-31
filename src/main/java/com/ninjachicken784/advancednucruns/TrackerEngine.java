@@ -20,7 +20,18 @@ public final class TrackerEngine implements LootParser.Listener {
 	private final Consumer<String> notifier;
 	private final List<String> droppedThisBundle = new ArrayList<>();
 	private final List<String> noticesThisBundle = new ArrayList<>();
+	private volatile DropListener dropListener;
 	private long now;
+
+	/** Told about every drop as its line is read, for example to show an animation for a big one. */
+	public interface DropListener {
+		/** The item is null for a drop that is not in the built-in list. */
+		void dropped(String name, NucleusItems.Item item, long count);
+	}
+
+	public void setDropListener(DropListener listener) {
+		this.dropListener = listener;
+	}
 
 	/**
 	 * @param tracker        the all-time tracker
@@ -97,6 +108,14 @@ public final class TrackerEngine implements LootParser.Listener {
 			sessionTracker.addCustomDrop(name, count);
 		}
 		droppedThisBundle.add(name);
+		DropListener listener = dropListener;
+		if (listener != null) {
+			try {
+				listener.dropped(name, item, count);
+			} catch (RuntimeException e) {
+				// Whatever the listener does, the drop has been counted already and stays counted.
+			}
+		}
 	}
 
 	@Override

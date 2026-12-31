@@ -95,6 +95,8 @@ public class AdvancedNucRunsClient implements ClientModInitializer {
 		PriceService.register();
 		MeterReader.register();
 		TrackerHud.registerChatClicks();
+		ENGINE.setDropListener(DropAnimation::onDrop);
+		DropAnimation.register();
 
 		AdvancedNucRuns.LOGGER.info("Advanced NUC Runs loaded. Use /anc");
 	}

@@ -266,9 +266,21 @@ final class MenuScreen extends Screen {
 				s.setGuiEnabled(!s.guiEnabled());
 				saveSettings();
 			});
-		row(graphics, mouseX, mouseY, left, right, y, "Change GUI",
+		y = row(graphics, mouseX, mouseY, left, right, y, "Change GUI",
 			"Move, resize or hide every box.",
 			"Open", WHITE, () -> Minecraft.getInstance().gui.setScreen(new GuiEditScreen(this)));
+		y = row(graphics, mouseX, mouseY, left, right, y, "Big drop animation",
+			"Divan's Alloy and any drop worth 50m or more spins in and explodes on screen.",
+			s.dropAnimationEnabled() ? "ON" : "OFF", s.dropAnimationEnabled() ? GREEN : RED, () -> {
+				s.setDropAnimationEnabled(!s.dropAnimationEnabled());
+				saveSettings();
+			});
+		row(graphics, mouseX, mouseY, left, right, y, "Play a test",
+			"Closes this menu and plays the animation with a Divan's Alloy.",
+			"Play", GOLD, () -> {
+				Minecraft.getInstance().gui.setScreen(null);
+				DropAnimation.playTest();
+			});
 	}
 
 	private void drawGoals(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int left, int right, int y) {
