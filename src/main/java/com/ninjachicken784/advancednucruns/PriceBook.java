@@ -114,8 +114,23 @@ public final class PriceBook {
 		return listedPriceByName(item.name(), mode);
 	}
 
+	/**
+	 * Drops that are not in the built-in list but whose price id is known: Bal Shards are sold at the
+	 * Bazaar, and Bal Pets only drop as COMMON now, so they are worth the lowest BIN of a common Bal Pet.
+	 */
+	private static final Map<String, String> KNOWN_IDS = Map.of(
+		NucleusItems.normalize(BalDrops.SHARD_NAME), "SHARD_BAL",
+		NucleusItems.normalize(BalDrops.PET_NAME), "BAL;0");
+
 	/** Like {@link #listedPrice(NucleusItems.Item, Mode)} for a drop that is not in the built-in list. */
 	public double listedPriceByName(String name, Mode mode) {
+		String known = KNOWN_IDS.get(NucleusItems.normalize(name));
+		if (known != null) {
+			double price = price(known, null, mode);
+			if (!Double.isNaN(price)) {
+				return price;
+			}
+		}
 		String id = idsByName.get(NucleusItems.normalize(name));
 		return id == null ? Double.NaN : price(id, null, mode);
 	}
