@@ -43,7 +43,27 @@ public final class TrackerEngine implements LootParser.Listener {
 	/** Feeds one chat message from the game. */
 	public void onMessage(String message, long nowMillis) {
 		now = nowMillis;
+		balDrops(message);
 		parser.onMessage(message, nowMillis);
+	}
+
+	/** Counts Bal Pets and Bal Shards as drops. They are not Nucleus runs, so the run count stays as it is. */
+	private void balDrops(String message) {
+		if (message == null) {
+			return;
+		}
+		boolean changed = false;
+		for (String line : message.split("\\R")) {
+			BalDrops.Drop drop = BalDrops.parse(line);
+			if (drop != null) {
+				tracker.addCustomDrop(drop.name(), drop.count());
+				sessionTracker.addCustomDrop(drop.name(), drop.count());
+				changed = true;
+			}
+		}
+		if (changed) {
+			onChange.run();
+		}
 	}
 
 	/** Call regularly so a bundle ends even if nothing follows it. */
