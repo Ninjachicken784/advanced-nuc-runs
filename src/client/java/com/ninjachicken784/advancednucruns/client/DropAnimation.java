@@ -95,21 +95,21 @@ final class DropAnimation {
 		enqueue(name, item, count, price);
 	}
 
-	/** Plays the animation with a Divan's Alloy, for the test button in the menu. */
-	static void playTest() {
-		if (failed) {
+	/** Plays the animation for this item whatever it is worth, for /anc Drop and the test button in the menu. */
+	static void playTest(NucleusItems.Item item) {
+		if (failed || item == null) {
 			return;
 		}
-		NucleusItems.Item alloy = NucleusItems.byKey("DIVANS_ALLOY");
-		double price = alloy == null ? Double.NaN
-			: AdvancedNucRunsClient.PRICES.price(alloy, AdvancedNucRunsClient.TRACKER.priceMode());
-		enqueue("Divan's Alloy", alloy, 1L, price);
+		double price = AdvancedNucRunsClient.PRICES.price(item, AdvancedNucRunsClient.TRACKER.priceMode());
+		enqueue(item.name(), item, 1L, price);
 	}
 
 	private static void enqueue(String name, NucleusItems.Item item, long count, double price) {
 		String worth = Double.isNaN(price) ? "" : "Worth " + Format.coins(price * count);
 		int color = TrackerHud.styleColor(item == null ? NucleusItems.Style.BLUE : item.style());
-		ItemStack stack = new ItemStack(standIn(item == null ? "" : item.key()));
+		// Divan's Alloy is drawn by hand until the real item is found, so it has no stand-in item.
+		boolean alloy = item != null && "DIVANS_ALLOY".equals(item.key());
+		ItemStack stack = alloy ? null : new ItemStack(standIn(item == null ? "" : item.key()));
 		synchronized (QUEUE) {
 			if (QUEUE.size() < MAX_QUEUE) {
 				QUEUE.addLast(new Show(name, count, worth, color, stack));
@@ -240,7 +240,11 @@ final class DropAnimation {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(cx, cy + bob);
 			graphics.pose().scale(scale * squeeze, scale);
-			graphics.item(show.stack, -8, -8);
+			if (show.stack != null) {
+				graphics.item(show.stack, -8, -8);
+			} else {
+				drawAlloyCube(graphics);
+			}
 			graphics.pose().popMatrix();
 		}
 
@@ -260,6 +264,44 @@ final class DropAnimation {
 				text(graphics, font, show.worth, cx, cy + itemHalf + 12f * unit + 22f * unit, 1.2f * unit, GOLD, alpha);
 			}
 		}
+	}
+
+	/**
+	 * A hand-drawn Divan's Alloy: the gold-to-orange cube. It is drawn pixel by pixel in the 16 by 16 of
+	 * an item icon (centered on 0), so it scales and turns like one. Used until the real item is found.
+	 */
+	private static void drawAlloyCube(GuiGraphicsExtractor graphics) {
+		for (int py = 0; py < 16; py++) {
+			for (int px = 0; px < 16; px++) {
+				float cx = px + 0.5f;
+				float cy = py + 0.5f;
+				if (cx < 1f || cx > 15f) {
+					continue;
+				}
+				// u is how far the column is from the nearest side edge, 0 to 7.
+				float u = cx < 8f ? cx - 1f : 15f - cx;
+				float upperTop = 4.5f - u * 0.5f;
+				float faceTop = 4.5f + u * 0.5f;
+				float faceBottom = faceTop + 7f;
+				int color;
+				if (cy >= upperTop && cy < faceTop) {
+					color = 0xFFE9C845;
+				} else if (cy >= faceTop && cy < faceBottom) {
+					float g = (cy - faceTop) / 7f;
+					color = cx < 8f ? mix(0xE9BE3C, 0xD6802A, g) : mix(0xC9972C, 0xAA5E1A, g);
+				} else {
+					continue;
+				}
+				graphics.fill(px - 8, py - 8, px - 7, py - 7, color);
+			}
+		}
+	}
+
+	private static int mix(int from, int to, float t) {
+		int r = Math.round(((from >> 16) & 0xFF) * (1f - t) + ((to >> 16) & 0xFF) * t);
+		int g = Math.round(((from >> 8) & 0xFF) * (1f - t) + ((to >> 8) & 0xFF) * t);
+		int b = Math.round((from & 0xFF) * (1f - t) + (to & 0xFF) * t);
+		return 0xFF000000 | (r << 16) | (g << 8) | b;
 	}
 
 	private static float easeOutBack(float p) {

@@ -14,7 +14,7 @@ public final class CommandParser {
 		"Usage: /anc JT | /anc Jungle Temple | /anc WP | /anc Waypoints"
 			+ " | /anc Clear all | /anc Clear waypoint <number>"
 			+ " | /anc Timer start | /anc Timer reset | /anc GUI | /anc Tracker"
-			+ " | /anc Goal | /anc Run <time> | /anc Stats reset";
+			+ " | /anc Goal | /anc Run <time> | /anc Drop <item> | /anc Stats reset";
 
 	private static final String TIMER_USAGE = "Usage: /anc Timer start | /anc Timer reset | /anc Timer move";
 	private static final String RUN_USAGE =
@@ -49,6 +49,10 @@ public final class CommandParser {
 		"Goal",
 		"Goal clear",
 		"Run 2 min",
+		"Drop Divan's Alloy",
+		"Drop Jade Dye",
+		"Drop Quick Claw",
+		"Drop Jaderald",
 		"Stats reset"
 	);
 
@@ -81,6 +85,9 @@ public final class CommandParser {
 
 		/** A simulated finished run of this length, for testing. */
 		record RunTest(long nanos) implements Action { }
+
+		/** Plays the big drop animation for this item (empty name: Divan's Alloy), for testing. */
+		record DropTest(String name) implements Action { }
 
 		/** Shows the goals in chat. */
 		record GoalShow() implements Action { }
@@ -140,6 +147,9 @@ public final class CommandParser {
 		}
 		if (t[0].equals("run")) {
 			return parseRun(lower.substring("run".length()));
+		}
+		if (t[0].equals("drop")) {
+			return new Action.DropTest(trimmed.substring("drop".length()).trim());
 		}
 		if (t[0].equals("stats")) {
 			return parseStats(t);

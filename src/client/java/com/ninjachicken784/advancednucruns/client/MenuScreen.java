@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 
 import com.ninjachicken784.advancednucruns.Format;
 import com.ninjachicken784.advancednucruns.ModSettings;
+import com.ninjachicken784.advancednucruns.NucleusItems;
 import com.ninjachicken784.advancednucruns.SessionHistory;
 
 /**
@@ -276,10 +277,10 @@ final class MenuScreen extends Screen {
 				saveSettings();
 			});
 		row(graphics, mouseX, mouseY, left, right, y, "Play a test",
-			"Closes this menu and plays the animation with a Divan's Alloy.",
+			"Closes this menu and plays it with a Divan's Alloy. /anc Drop <item> plays any other drop.",
 			"Play", GOLD, () -> {
 				Minecraft.getInstance().gui.setScreen(null);
-				DropAnimation.playTest();
+				DropAnimation.playTest(NucleusItems.byKey("DIVANS_ALLOY"));
 			});
 	}
 

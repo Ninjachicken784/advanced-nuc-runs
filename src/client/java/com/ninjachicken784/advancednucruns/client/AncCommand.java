@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 
 import com.ninjachicken784.advancednucruns.CommandParser;
 import com.ninjachicken784.advancednucruns.Format;
+import com.ninjachicken784.advancednucruns.NucleusItems;
 import com.ninjachicken784.advancednucruns.Waypoint;
 
 final class AncCommand {
@@ -106,6 +107,15 @@ final class AncCommand {
 		} else if (action instanceof CommandParser.Action.RunTest runTest) {
 			// A simulated run. It goes through the same steps as a real one, but leaves the live timer alone.
 			RunResults.finished(runTest.nanos(), true);
+		} else if (action instanceof CommandParser.Action.DropTest dropTest) {
+			NucleusItems.Item item = dropTest.name().isEmpty()
+				? NucleusItems.byKey("DIVANS_ALLOY") : NucleusItems.find(dropTest.name());
+			if (item == null) {
+				source.sendError(Component.literal("I do not know that item. Try /anc Drop Divan's Alloy, "
+					+ "/anc Drop Jade Dye, /anc Drop Quick Claw or /anc Drop Jaderald."));
+			} else {
+				DropAnimation.playTest(item);
+			}
 		} else if (action instanceof CommandParser.Action.StatsReset) {
 			AdvancedNucRunsClient.RUN_STATS.reset();
 			GuiConfig.save();
