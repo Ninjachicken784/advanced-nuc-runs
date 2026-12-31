@@ -33,6 +33,8 @@ final class TrackerHud {
 	private static final int AQUA = 0xFF55FFFF;
 	private static final int BLUE = 0xFF5555FF;
 	private static final int PURPLE = 0xFFB44BFF;
+	private static final int MITHRIL = 0xFF00AA00;
+	private static final int GEMSTONE_POWDER = 0xFFFF55FF;
 
 	private record Part(String text, int color) { }
 
@@ -84,6 +86,7 @@ final class TrackerHud {
 		boolean session = panel == Panel.TOTAL && tracker.sessionView();
 
 		List<ProfitTracker.Row> rows = tracker.topRows(prices, session);
+		List<ProfitTracker.Row> powder = tracker.powderRows(prices, session);
 		String cost;
 		String profit;
 		String perRun;
@@ -115,7 +118,7 @@ final class TrackerHud {
 		// Every line is a list of coloured parts. The title and the last row are placed separately.
 		String title = "Crystal Nucleus Profit Tracker";
 		List<List<Part>> lines = new ArrayList<>();
-		if (rows.isEmpty()) {
+		if (rows.isEmpty() && powder.isEmpty()) {
 			lines.add(List.of(new Part("No drops yet", GRAY)));
 		}
 		for (ProfitTracker.Row row : rows) {
@@ -123,6 +126,12 @@ final class TrackerHud {
 				new Part(Format.count(row.count()) + "X ", WHITE),
 				new Part(row.name() + " ", styleColor(row.style())),
 				new Part(row.priced() ? Format.coins(row.value()) : "?", row.priced() ? GOLD : GRAY)));
+		}
+		// Powder has no price, so it is shown by itself under the drops, in the colours the game uses.
+		for (ProfitTracker.Row row : powder) {
+			lines.add(List.of(
+				new Part(Format.count(row.count()) + "X ", WHITE),
+				new Part(row.name(), row.name().startsWith("Mithril") ? MITHRIL : GEMSTONE_POWDER)));
 		}
 		int itemLines = lines.size();
 		lines.add(List.of(new Part("Cost: ", RED), new Part(cost, RED)));

@@ -291,10 +291,34 @@ public final class ProfitTracker {
 		return result;
 	}
 
-	/** The rows shown on the screen: the most valuable ones, as many as the rows setting allows. */
+	/** Powder is not sold, so it has no price. It is shown on its own lines instead of among the valuable drops. */
+	public static final List<String> POWDER_NAMES = List.of("Mithril Powder", "Gemstone Powder");
+
+	private static boolean isPowder(String name) {
+		return POWDER_NAMES.contains(name);
+	}
+
+	/**
+	 * The rows shown on the screen: the most valuable ones, as many as the rows setting allows.
+	 * Powder is left out here, see {@link #powderRows}.
+	 */
 	public synchronized List<Row> topRows(PriceBook prices, boolean session) {
-		List<Row> all = rows(prices, session);
+		List<Row> all = new ArrayList<>(rows(prices, session));
+		all.removeIf(row -> isPowder(row.name()));
 		return all.subList(0, Math.min(rows, all.size()));
+	}
+
+	/** Mithril Powder and Gemstone Powder, in that order, if any dropped. They are always shown, whatever the rows setting. */
+	public synchronized List<Row> powderRows(PriceBook prices, boolean session) {
+		List<Row> result = new ArrayList<>();
+		for (String name : POWDER_NAMES) {
+			for (Row row : rows(prices, session)) {
+				if (row.name().equals(name)) {
+					result.add(row);
+				}
+			}
+		}
+		return result;
 	}
 
 	/** The price one of this item is worth right now, or NaN. */
