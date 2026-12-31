@@ -285,16 +285,28 @@ final class DropAnimation {
 				float faceBottom = faceTop + 7f;
 				int color;
 				if (cy >= upperTop && cy < faceTop) {
-					color = 0xFFE9C845;
+					// The top face: bright yellow, a little paler at the back.
+					color = gradient((cy - upperTop) / (faceTop - upperTop), 0xFFEC66, 0xFFD43A, 0xFFC42A);
 				} else if (cy >= faceTop && cy < faceBottom) {
 					float g = (cy - faceTop) / 7f;
-					color = cx < 8f ? mix(0xE9BE3C, 0xD6802A, g) : mix(0xC9972C, 0xAA5E1A, g);
+					color = cx < 8f
+						// The lit front: yellow, amber, orange, then red-orange at the bottom.
+						? gradient(g, 0xFFD42E, 0xFFA61A, 0xF26C10, 0xC93A0C)
+						// The shaded side: the same fire, darker.
+						: gradient(g, 0xEDA81E, 0xD66A10, 0xB03A0C, 0x8A2108);
 				} else {
 					continue;
 				}
 				graphics.fill(px - 8, py - 8, px - 7, py - 7, color);
 			}
 		}
+	}
+
+	/** Blends evenly through the colours, from the first at 0 to the last at 1. */
+	private static int gradient(float t, int... stops) {
+		float position = Math.max(0f, Math.min(1f, t)) * (stops.length - 1);
+		int index = Math.min((int) position, stops.length - 2);
+		return mix(stops[index], stops[index + 1], position - index);
 	}
 
 	private static int mix(int from, int to, float t) {
