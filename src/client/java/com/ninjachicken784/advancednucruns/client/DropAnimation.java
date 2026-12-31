@@ -18,6 +18,7 @@ import net.minecraft.world.item.Items;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
 import com.ninjachicken784.advancednucruns.AdvancedNucRuns;
+import com.ninjachicken784.advancednucruns.CubeIcons;
 import com.ninjachicken784.advancednucruns.Format;
 import com.ninjachicken784.advancednucruns.NucleusItems;
 import com.ninjachicken784.advancednucruns.PriceBook;
@@ -55,16 +56,19 @@ final class DropAnimation {
 		final String worth;
 		final int color;
 		final long seed;
+		/** The icon pixels of a hand-drawn cube, or null if a real item stack is used. */
+		final int[] cube;
 		ItemStack stack;
 		long start = -1L;
 		boolean boomed;
 
-		Show(String name, long count, String worth, int color, ItemStack stack) {
+		Show(String name, long count, String worth, int color, ItemStack stack, int[] cube) {
 			this.name = name;
 			this.count = count;
 			this.worth = worth;
 			this.color = color;
 			this.stack = stack;
+			this.cube = cube;
 			this.seed = System.nanoTime() ^ name.hashCode();
 		}
 	}
@@ -107,23 +111,21 @@ final class DropAnimation {
 	private static void enqueue(String name, NucleusItems.Item item, long count, double price) {
 		String worth = Double.isNaN(price) ? "" : "Worth " + Format.coins(price * count);
 		int color = TrackerHud.styleColor(item == null ? NucleusItems.Style.BLUE : item.style());
-		// Divan's Alloy is drawn by hand until the real item is found, so it has no stand-in item.
-		boolean alloy = item != null && "DIVANS_ALLOY".equals(item.key());
-		ItemStack stack = alloy ? null : new ItemStack(standIn(item == null ? "" : item.key()));
+		// Divan's Alloy, Quick Claw and Jade Dye are drawn by hand until the real item is found.
+		CubeIcons.Look look = item == null ? null : CubeIcons.of(item.key());
+		int[] cube = look == null ? null : CubeIcons.render(look);
+		ItemStack stack = look != null ? null : new ItemStack(standIn(item == null ? "" : item.key()));
 		synchronized (QUEUE) {
 			if (QUEUE.size() < MAX_QUEUE) {
-				QUEUE.addLast(new Show(name, count, worth, color, stack));
+				QUEUE.addLast(new Show(name, count, worth, color, stack, cube));
 			}
 		}
 	}
 
-	/** A vanilla look-alike until the real item is found in the inventory at the moment of impact. */
+	/** A vanilla look-alike, for drops with no hand-drawn icon, until the real item is found at the moment of impact. */
 	private static Item standIn(String key) {
 		return switch (key) {
-			case "DIVANS_ALLOY" -> Items.NETHERITE_INGOT;
 			case "JADERALD" -> Items.EMERALD;
-			case "JADE_DYE" -> Items.SLIME_BALL;
-			case "QUICK_CLAW" -> Items.PHANTOM_MEMBRANE;
 			default -> Items.NETHER_STAR;
 		};
 	}
@@ -243,7 +245,7 @@ final class DropAnimation {
 			if (show.stack != null) {
 				graphics.item(show.stack, -8, -8);
 			} else {
-				drawAlloyCube(graphics);
+				drawCube(graphics, show.cube);
 			}
 			graphics.pose().popMatrix();
 		}
@@ -266,54 +268,16 @@ final class DropAnimation {
 		}
 	}
 
-	/**
-	 * A hand-drawn Divan's Alloy: the gold-to-orange cube. It is drawn pixel by pixel in the 16 by 16 of
-	 * an item icon (centered on 0), so it scales and turns like one. Used until the real item is found.
-	 */
-	private static void drawAlloyCube(GuiGraphicsExtractor graphics) {
+	/** Draws a hand-drawn cube icon (see {@link CubeIcons}) pixel by pixel, in the 16 by 16 of an item icon, centered on 0. */
+	private static void drawCube(GuiGraphicsExtractor graphics, int[] pixels) {
 		for (int py = 0; py < 16; py++) {
 			for (int px = 0; px < 16; px++) {
-				float cx = px + 0.5f;
-				float cy = py + 0.5f;
-				if (cx < 1f || cx > 15f) {
-					continue;
+				int color = pixels[py * 16 + px];
+				if ((color >>> 24) != 0) {
+					graphics.fill(px - 8, py - 8, px - 7, py - 7, color);
 				}
-				// u is how far the column is from the nearest side edge, 0 to 7.
-				float u = cx < 8f ? cx - 1f : 15f - cx;
-				float upperTop = 4.5f - u * 0.5f;
-				float faceTop = 4.5f + u * 0.5f;
-				float faceBottom = faceTop + 7f;
-				int color;
-				if (cy >= upperTop && cy < faceTop) {
-					// The top face: bright yellow, a little paler at the back.
-					color = gradient((cy - upperTop) / (faceTop - upperTop), 0xFFEC66, 0xFFD43A, 0xFFC42A);
-				} else if (cy >= faceTop && cy < faceBottom) {
-					float g = (cy - faceTop) / 7f;
-					color = cx < 8f
-						// The lit front: yellow, amber, orange, then red-orange at the bottom.
-						? gradient(g, 0xFFD42E, 0xFFA61A, 0xF26C10, 0xC93A0C)
-						// The shaded side: the same fire, darker.
-						: gradient(g, 0xEDA81E, 0xD66A10, 0xB03A0C, 0x8A2108);
-				} else {
-					continue;
-				}
-				graphics.fill(px - 8, py - 8, px - 7, py - 7, color);
 			}
 		}
-	}
-
-	/** Blends evenly through the colours, from the first at 0 to the last at 1. */
-	private static int gradient(float t, int... stops) {
-		float position = Math.max(0f, Math.min(1f, t)) * (stops.length - 1);
-		int index = Math.min((int) position, stops.length - 2);
-		return mix(stops[index], stops[index + 1], position - index);
-	}
-
-	private static int mix(int from, int to, float t) {
-		int r = Math.round(((from >> 16) & 0xFF) * (1f - t) + ((to >> 16) & 0xFF) * t);
-		int g = Math.round(((from >> 8) & 0xFF) * (1f - t) + ((to >> 8) & 0xFF) * t);
-		int b = Math.round((from & 0xFF) * (1f - t) + (to & 0xFF) * t);
-		return 0xFF000000 | (r << 16) | (g << 8) | b;
 	}
 
 	private static float easeOutBack(float p) {
