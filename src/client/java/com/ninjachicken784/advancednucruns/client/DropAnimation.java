@@ -122,7 +122,7 @@ final class DropAnimation {
 		return switch (key) {
 			case "DIVANS_ALLOY" -> Items.NETHERITE_INGOT;
 			case "JADERALD" -> Items.EMERALD;
-			case "JADE_DYE" -> Items.LIME_DYE;
+			case "JADE_DYE" -> Items.SLIME_BALL;
 			case "QUICK_CLAW" -> Items.PHANTOM_MEMBRANE;
 			default -> Items.NETHER_STAR;
 		};
