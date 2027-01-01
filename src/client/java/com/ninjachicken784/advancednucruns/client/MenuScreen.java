@@ -213,10 +213,16 @@ final class MenuScreen extends Screen {
 				saveSettings();
 			});
 		boolean always = s.visibility() == ModSettings.Visibility.ALWAYS;
-		row(graphics, mouseX, mouseY, left, right, y, "Show tracker and GUI",
+		y = row(graphics, mouseX, mouseY, left, right, y, "Show tracker and GUI",
 			"Always, or only while you are in the Crystal Hollows.",
 			always ? "Always" : "Crystal Hollows only", AQUA, () -> {
 				s.setVisibility(always ? ModSettings.Visibility.CRYSTAL_HOLLOWS : ModSettings.Visibility.ALWAYS);
+				saveSettings();
+			});
+		row(graphics, mouseX, mouseY, left, right, y, "Etherwarp hop (Tools)",
+			"The Tools chest finder shows a purple block and a line: the block to Etherwarp to next.",
+			s.etherwarpHopEnabled() ? "ON" : "OFF", s.etherwarpHopEnabled() ? GREEN : RED, () -> {
+				s.setEtherwarpHopEnabled(!s.etherwarpHopEnabled());
 				saveSettings();
 			});
 	}

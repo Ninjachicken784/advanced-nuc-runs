@@ -6,6 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -15,6 +16,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -23,12 +25,15 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 
 import com.ninjachicken784.advancednucruns.ChestFinder;
+import com.ninjachicken784.advancednucruns.AdvancedNucRuns;
 import com.ninjachicken784.advancednucruns.DivanTracker;
+import com.ninjachicken784.advancednucruns.EtherwarpHop;
 
 /**
  * The Metal Detector chest finder of the Tools Tracker. It reads the "TREASURE: 7.3m" distance the
  * detector shows, asks {@link ChestFinder} where the chest is (after every reading, so it is fast),
- * and draws a box, a label and a line to it. Opening a chest starts the Tools Tracker timer and
+ * and draws a box, a label and a line to it. It also picks the block to Etherwarp to next (a purple
+ * block and a line, see {@link EtherwarpHop}). Opening a chest starts the Tools Tracker timer and
  * clears the finder for the next chest.
  */
 final class ChestFinderClient {
@@ -44,8 +49,20 @@ final class ChestFinderClient {
 	private static final GizmoStyle POSSIBLE_STYLE = GizmoStyle.stroke(ARGB.color(170, 200, 200, 200), 1.0f);
 	/** Past this many spots left, only the one to walk to gets a label, so the screen stays readable. */
 	private static final int MAX_LABELS = 8;
+	private static final int PURPLE = ARGB.color(255, 170, 0, 255);
+	private static final int PURPLE_FILL = ARGB.color(110, 170, 0, 255);
+	private static final GizmoStyle HOP_STYLE = GizmoStyle.strokeAndFill(PURPLE, 3.0f, PURPLE_FILL);
+	/** Etherwarp is done sneaking, and Hypixel measures the line from the sneaking eye height. */
+	private static final double WARP_EYE_HEIGHT = 1.54;
+	private static final int HOP_TICKS = 5;
+
+	/** The next Etherwarp, worked out for this chest spot. */
+	private record HopView(ChestFinder.Spot spot, EtherwarpHop.Hop hop) { }
 
 	private static volatile ChestFinder.Result result = ChestFinder.Result.NONE;
+	private static volatile HopView hop;
+	private static boolean hopFailed;
+	private static int hopTicks;
 	private static boolean keeperHintShown;
 	private static int ticks;
 	private static int inventoryTicks;
@@ -60,6 +77,10 @@ final class ChestFinderClient {
 				if (HudVisibility.toolsOn() && !FINDER.hasCenter()) {
 					findCenter(client);
 				}
+			}
+			if (++hopTicks >= HOP_TICKS) {
+				hopTicks = 0;
+				updateHop(client);
 			}
 			if (++inventoryTicks >= 10) {
 				inventoryTicks = 0;
@@ -112,6 +133,7 @@ final class ChestFinderClient {
 			FINDER.clearReadings();
 		}
 		result = ChestFinder.Result.NONE;
+		hop = null;
 	}
 
 	private static void chestOpened(BlockPos pos) {
@@ -186,6 +208,82 @@ final class ChestFinderClient {
 		return true;
 	}
 
+	/**
+	 * The spot to go to: the finder's guess when it is sure, otherwise the nearest one that still fits the
+	 * readings, since walking there gives the next reading fastest. Null if no reading has ruled anything out.
+	 */
+	private static ChestFinder.Spot pickTarget(Vec3 eye, ChestFinder.Result current) {
+		List<ChestFinder.Spot> spots = current.spots();
+		if (spots.isEmpty()) {
+			return null;
+		}
+		ChestFinder.Spot target = current.best();
+		if (!current.certain()) {
+			double nearest = Double.MAX_VALUE;
+			for (ChestFinder.Spot spot : spots) {
+				double distance = eye.distanceTo(centerOf(spot));
+				if (distance < nearest) {
+					nearest = distance;
+					target = spot;
+				}
+			}
+		}
+		return target;
+	}
+
+	/** Works out the next Etherwarp a few times a second, so the drawing only has to read the answer. */
+	private static void updateHop(Minecraft client) {
+		if (hopFailed || client.player == null || client.level == null || !HudVisibility.toolsOn()
+			|| !HudVisibility.inCrystalHollows() || !FINDER.hasCenter() || !HudVisibility.modOn()
+			|| !AdvancedNucRunsClient.SETTINGS.etherwarpHopEnabled()) {
+			hop = null;
+			return;
+		}
+		ChestFinder.Spot target = pickTarget(client.player.getEyePosition(), result);
+		if (target == null) {
+			hop = null;
+			return;
+		}
+		try {
+			Vec3 to = centerOf(target);
+			EtherwarpHop.Hop next = EtherwarpHop.find(new LevelBlocks(client.level), client.player.getX(),
+				client.player.getY() + WARP_EYE_HEIGHT, client.player.getZ(), to.x, to.y, to.z);
+			hop = next == null ? null : new HopView(target, next);
+		} catch (RuntimeException | LinkageError e) {
+			hop = null;
+			hopFailed = true;
+			AdvancedNucRuns.LOGGER.warn("The Etherwarp hop failed and is switched off until the game restarts", e);
+		}
+	}
+
+	/** The blocks of the world the way the Etherwarp search needs them: solid, or not. */
+	private static final class LevelBlocks implements EtherwarpHop.World {
+		private final ClientLevel level;
+		private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		private int chunkX = Integer.MIN_VALUE;
+		private int chunkZ = Integer.MIN_VALUE;
+		private boolean loaded;
+
+		LevelBlocks(ClientLevel level) {
+			this.level = level;
+		}
+
+		@Override
+		public boolean solid(int x, int y, int z) {
+			pos.set(x, y, z);
+			if ((x >> 4) != chunkX || (z >> 4) != chunkZ) {
+				chunkX = x >> 4;
+				chunkZ = z >> 4;
+				loaded = level.hasChunkAt(pos);
+			}
+			if (!loaded) {
+				return true; // not loaded: counts as solid, so nothing is landed on there
+			}
+			BlockState state = level.getBlockState(pos);
+			return !state.getCollisionShape(level, pos).isEmpty();
+		}
+	}
+
 	private static AABB boxOf(ChestFinder.Spot spot) {
 		return new AABB(spot.x(), spot.y(), spot.z(), spot.x() + 1.0, spot.y() + 1.0, spot.z() + 1.0);
 	}
@@ -214,17 +312,7 @@ final class ChestFinderClient {
 		// Only the spots that still fit the readings are drawn. The one to walk to is the guess when
 		// the finder is sure, otherwise the nearest one, since walking there gives the next reading fastest.
 		Vec3 eye = client.player.getEyePosition();
-		ChestFinder.Spot target = current.best();
-		if (!current.certain()) {
-			double nearest = Double.MAX_VALUE;
-			for (ChestFinder.Spot spot : spots) {
-				double distance = eye.distanceTo(centerOf(spot));
-				if (distance < nearest) {
-					nearest = distance;
-					target = spot;
-				}
-			}
-		}
+		ChestFinder.Spot target = pickTarget(eye, current);
 
 		boolean labelAll = spots.size() <= MAX_LABELS;
 		for (ChestFinder.Spot spot : spots) {
@@ -242,6 +330,17 @@ final class ChestFinderClient {
 		}
 
 		Vec3 from = new Vec3(eye.x, eye.y - 0.6, eye.z);
-		Gizmos.line(from, centerOf(target), GOLD, 2.0f).setAlwaysOnTop();
+		HopView next = hop;
+		if (next != null && next.spot().equals(target)) {
+			// The route: a purple line to the block to Etherwarp to, then a thinner gold line on to the chest.
+			EtherwarpHop.Hop h = next.hop();
+			Gizmos.cuboid(new AABB(h.x(), h.y(), h.z(), h.x() + 1.0, h.y() + 1.0, h.z() + 1.0), HOP_STYLE).setAlwaysOnTop();
+			Gizmos.line(from, new Vec3(h.aimX(), h.aimY(), h.aimZ()), PURPLE, 3.0f).setAlwaysOnTop();
+			Gizmos.billboardText("Etherwarp here (" + Math.round(h.distance()) + "m)",
+				new Vec3(h.x() + 0.5, h.y() + 1.6, h.z() + 0.5), TextGizmo.Style.whiteAndCentered()).setAlwaysOnTop();
+			Gizmos.line(new Vec3(h.x() + 0.5, h.y() + 1.5, h.z() + 0.5), centerOf(target), GOLD, 1.5f).setAlwaysOnTop();
+		} else {
+			Gizmos.line(from, centerOf(target), GOLD, 2.0f).setAlwaysOnTop();
+		}
 	}
 }

@@ -19,6 +19,7 @@ public final class ModSettings {
 	private volatile boolean guiEnabled = true;
 	private volatile boolean toolsEnabled = false;
 	private volatile boolean dropAnimationEnabled = true;
+	private volatile boolean etherwarpHopEnabled = true;
 	private volatile Visibility visibility = Visibility.ALWAYS;
 
 	/** False turns everything off except the /anc command itself. */
@@ -66,6 +67,15 @@ public final class ModSettings {
 		dropAnimationEnabled = on;
 	}
 
+	/** The Tools chest finder also shows the block to Etherwarp to next (purple block and line). */
+	public boolean etherwarpHopEnabled() {
+		return etherwarpHopEnabled;
+	}
+
+	public void setEtherwarpHopEnabled(boolean on) {
+		etherwarpHopEnabled = on;
+	}
+
 	public Visibility visibility() {
 		return visibility;
 	}
@@ -80,6 +90,7 @@ public final class ModSettings {
 		out.setProperty("settings.gui", Boolean.toString(guiEnabled));
 		out.setProperty("settings.tools", Boolean.toString(toolsEnabled));
 		out.setProperty("settings.dropAnimation", Boolean.toString(dropAnimationEnabled));
+		out.setProperty("settings.etherwarpHop", Boolean.toString(etherwarpHopEnabled));
 		out.setProperty("settings.visibility", visibility.name());
 	}
 
@@ -89,6 +100,7 @@ public final class ModSettings {
 		guiEnabled = Boolean.parseBoolean(in.getProperty("settings.gui", "true").trim());
 		toolsEnabled = Boolean.parseBoolean(in.getProperty("settings.tools", "false").trim());
 		dropAnimationEnabled = Boolean.parseBoolean(in.getProperty("settings.dropAnimation", "true").trim());
+		etherwarpHopEnabled = Boolean.parseBoolean(in.getProperty("settings.etherwarpHop", "true").trim());
 		try {
 			visibility = Visibility.valueOf(in.getProperty("settings.visibility", "ALWAYS").trim());
 		} catch (IllegalArgumentException e) {
