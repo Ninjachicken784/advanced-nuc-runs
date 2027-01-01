@@ -56,7 +56,8 @@ final class AncCommand {
 				source.sendFeedback(Component.literal(describe(w)));
 			}
 		} else if (action instanceof CommandParser.Action.AddWaypoint) {
-			BlockPos pos = source.getPlayer().blockPosition();
+			// The block you are standing on, not the one your legs are in.
+			BlockPos pos = source.getPlayer().getOnPos();
 			Waypoint w = AdvancedNucRunsClient.WAYPOINTS.addManual(pos.getX(), pos.getY(), pos.getZ());
 			source.sendFeedback(Component.literal("Waypoint set: " + describe(w)));
 		} else if (action instanceof CommandParser.Action.ClearAll) {

@@ -67,7 +67,7 @@ public final class ModSettings {
 		dropAnimationEnabled = on;
 	}
 
-	/** The Tools chest finder also shows the block to Etherwarp to next (purple block and line). */
+	/** The Tools chest finder also plans the way to the chest as Etherwarps (purple blocks and lines). */
 	public boolean etherwarpHopEnabled() {
 		return etherwarpHopEnabled;
 	}

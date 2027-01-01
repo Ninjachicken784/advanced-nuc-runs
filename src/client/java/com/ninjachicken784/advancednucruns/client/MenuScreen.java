@@ -220,7 +220,7 @@ final class MenuScreen extends Screen {
 				saveSettings();
 			});
 		row(graphics, mouseX, mouseY, left, right, y, "Etherwarp hop (Tools)",
-			"The Tools chest finder shows a purple block and a line: the block to Etherwarp to next.",
+			"The Tools chest finder plans the way as Etherwarps: purple blocks and lines, the first is the block to warp to now.",
 			s.etherwarpHopEnabled() ? "ON" : "OFF", s.etherwarpHopEnabled() ? GREEN : RED, () -> {
 				s.setEtherwarpHopEnabled(!s.etherwarpHopEnabled());
 				saveSettings();

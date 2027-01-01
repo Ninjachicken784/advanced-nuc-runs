@@ -34,6 +34,11 @@ public final class EtherwarpHop {
 	/** Each slide moves up to this many blocks sideways and up or down, and at most this many times. */
 	private static final int REACH = 2;
 	private static final int MAX_SLIDES = 90;
+	/** Looking down columns of blocks: how far up and down from the eyes, how many floors to keep per column. */
+	private static final int COLUMN_UP = 20;
+	private static final int COLUMN_DOWN = 30;
+	private static final int COLUMN_LEVELS = 3;
+	private static final double NEAR_COLUMNS = 16.0;
 	/** Aim just under the top of a block, so the line enters it through the top and not the block before it. */
 	private static final double TOP_INSET = 0.001;
 	/** The aim point is this far past where the line enters the block, so it is inside it and not on its edge. */
@@ -52,7 +57,7 @@ public final class EtherwarpHop {
 	public record Hop(int x, int y, int z, double aimX, double aimY, double aimZ, double toSpot, double distance) { }
 
 	/** A block that can be warped to, and the point on it that a line from the eyes reaches. */
-	private record Cand(int x, int y, int z, double score, double hitX, double hitY, double hitZ) { }
+	record Cand(int x, int y, int z, double score, double hitX, double hitY, double hitZ) { }
 
 	private EtherwarpHop() { }
 
@@ -77,17 +82,21 @@ public final class EtherwarpHop {
 		if (best == null || best.score() > distance - MIN_PROGRESS) {
 			return null;
 		}
-		// Aim at the top of the block when that is seen first, otherwise at the point the first look found.
-		Cand aim = search.candidate(best.x(), best.y(), best.z());
-		double ax = aim != null ? aim.hitX() : best.hitX();
-		double ay = aim != null ? aim.hitY() : best.hitY();
-		double az = aim != null ? aim.hitZ() : best.hitZ();
+		return hopOf(search, best, ex, ey, ez);
+	}
+
+	/** The hop for a block that was found from this search: aims at the top of the block when that is seen first. */
+	static Hop hopOf(Search search, Cand cand, double ex, double ey, double ez) {
+		Cand aim = search.candidate(cand.x(), cand.y(), cand.z());
+		double ax = aim != null ? aim.hitX() : cand.hitX();
+		double ay = aim != null ? aim.hitY() : cand.hitY();
+		double az = aim != null ? aim.hitZ() : cand.hitZ();
 		double length = Math.sqrt((ax - ex) * (ax - ex) + (ay - ey) * (ay - ey) + (az - ez) * (az - ez));
-		return new Hop(best.x(), best.y(), best.z(), ax, ay, az, best.score(), length);
+		return new Hop(cand.x(), cand.y(), cand.z(), ax, ay, az, cand.score(), length);
 	}
 
 	/** The search for one eye position and spot. */
-	private static final class Search {
+	static final class Search {
 		private final World world;
 		private final double ex;
 		private final double ey;
@@ -151,12 +160,20 @@ public final class EtherwarpHop {
 
 		/** Looks in rings around a direction and returns the best few blocks that can be seen, best first. */
 		List<Cand> look(double[] center) {
+			return look(center, CONE_DEGREES, CONE_STEP, STARTS);
+		}
+
+		/**
+		 * Looks in rings around a direction, up to maxDegrees away from it (180 is all around), and returns
+		 * the best blocks that can be seen, best first, at most limit of them.
+		 */
+		List<Cand> look(double[] center, double maxDegrees, double stepDegrees, int limit) {
 			double[] reference = Math.abs(center[1]) < 0.9 ? new double[] {0, 1, 0} : new double[] {1, 0, 0};
 			double[] u = normalize(cross(center, reference));
 			double[] v = cross(center, u);
-			double stepRadians = Math.toRadians(CONE_STEP);
+			double stepRadians = Math.toRadians(stepDegrees);
 			List<Cand> found = new ArrayList<>();
-			for (double degrees = 0; degrees <= CONE_DEGREES + 1e-9; degrees += CONE_STEP) {
+			for (double degrees = 0; degrees <= maxDegrees + 1e-9; degrees += stepDegrees) {
 				double angle = Math.toRadians(degrees);
 				double sin = Math.sin(angle);
 				double cos = Math.cos(angle);
@@ -185,7 +202,51 @@ public final class EtherwarpHop {
 				}
 			}
 			found.sort(Comparator.comparingDouble(Cand::score));
-			return found.size() > STARTS ? new ArrayList<>(found.subList(0, STARTS)) : found;
+			return found.size() > limit ? new ArrayList<>(found.subList(0, limit)) : found;
+		}
+
+		/**
+		 * Every block that can be seen and warped to around here, found by looking down each column of blocks:
+		 * every 2nd column close by and every 4th farther out, and at most a few places per column (it finds
+		 * floors at every distance, which lines in the air cannot). Used to plan a whole route.
+		 */
+		List<Cand> columns() {
+			List<Cand> found = new ArrayList<>();
+			int reach = (int) Math.floor(RANGE - MARGIN);
+			int cx = (int) Math.floor(ex);
+			int cy = (int) Math.floor(ey);
+			int cz = (int) Math.floor(ez);
+			for (int x = cx - reach; x <= cx + reach; x++) {
+				for (int z = cz - reach; z <= cz + reach; z++) {
+					double hx = x + 0.5 - ex;
+					double hz = z + 0.5 - ez;
+					double flat = hx * hx + hz * hz;
+					if (flat > (double) reach * reach) {
+						continue;
+					}
+					int every = flat <= NEAR_COLUMNS * NEAR_COLUMNS ? 2 : 4;
+					if (Math.floorMod(x, every) != 0 || Math.floorMod(z, every) != 0) {
+						continue;
+					}
+					int top = cy + COLUMN_UP;
+					boolean above1 = world.solid(x, top + 1, z);
+					boolean above2 = world.solid(x, top + 2, z);
+					int levels = 0;
+					for (int y = top; y >= cy - COLUMN_DOWN && levels < COLUMN_LEVELS; y--) {
+						boolean here = world.solid(x, y, z);
+						if (here && !above1 && !above2) {
+							Cand cand = candidate(x, y, z);
+							if (cand != null) {
+								found.add(cand);
+								levels++;
+							}
+						}
+						above2 = above1;
+						above1 = here;
+					}
+				}
+			}
+			return found;
 		}
 
 		/** Moves to the visible block around this one that is closest to the spot, again and again, until none is closer. */
