@@ -36,6 +36,7 @@ final class WaypointRenderer {
 		}
 
 		ChestFinderClient.render();
+		RoutePoints.render();
 
 		Vec3 eye = client.player.getEyePosition();
 

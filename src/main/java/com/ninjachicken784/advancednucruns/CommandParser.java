@@ -14,7 +14,9 @@ public final class CommandParser {
 		"Usage: /anc JT | /anc Jungle Temple | /anc WP | /anc Waypoints"
 			+ " | /anc Clear all | /anc Clear waypoint <number>"
 			+ " | /anc Timer start | /anc Timer reset | /anc GUI | /anc Tracker"
-			+ " | /anc Goal | /anc Run <time> | /anc Drop <item> | /anc Stats reset";
+			+ " | /anc Goal | /anc Run <time> | /anc Drop <item> | /anc Stats reset"
+			+ " | /anc R1 (sets route point 1 where you stand, R2, R3 ...) | /anc R5-R6 (Etherwarp route from R5 to R6)"
+			+ " | /anc R off | /anc R clear";
 
 	private static final String TIMER_USAGE = "Usage: /anc Timer start | /anc Timer reset | /anc Timer move";
 	private static final String RUN_USAGE =
@@ -53,8 +55,23 @@ public final class CommandParser {
 		"Drop Jade Dye",
 		"Drop Quick Claw",
 		"Drop Jaderald",
-		"Stats reset"
+		"Stats reset",
+		"R1",
+		"R2",
+		"R3",
+		"R4",
+		"R5",
+		"R6",
+		"R0-R1",
+		"R5-R6",
+		"R off",
+		"R clear"
 	);
+
+	/** "r5" sets route point 5. */
+	private static final Pattern POINT = Pattern.compile("r(\\d{1,2})");
+	/** "r5-r6" and "r5-6": the route from point 5 to point 6. */
+	private static final Pattern LEG = Pattern.compile("r(\\d{1,2})-r?(\\d{1,2})");
 
 	public sealed interface Action {
 		record JungleTemple() implements Action { }
@@ -101,6 +118,18 @@ public final class CommandParser {
 		/** Clears the PB and this session's average. */
 		record StatsReset() implements Action { }
 
+		/** Sets route point n (R1, R2 ...) at the block you are standing on. */
+		record SetPoint(int number) implements Action { }
+
+		/** Shows the Etherwarp route from one route point to another (R5-R6). */
+		record ShowLeg(int from, int to) implements Action { }
+
+		/** Hides the route of a leg again. */
+		record LegOff() implements Action { }
+
+		/** Forgets all route points. */
+		record PointsClear() implements Action { }
+
 		record Invalid(String message) implements Action { }
 	}
 
@@ -114,6 +143,26 @@ public final class CommandParser {
 
 		String lower = trimmed.toLowerCase(Locale.ROOT);
 		String[] t = lower.split("\\s+");
+
+		// Route points: "R1", "R5-R6", "R off", "R clear". Spaces and dashes of any kind do not matter.
+		String joined = lower.replaceAll("\\s+", "").replace('\u2013', '-').replace('\u2014', '-');
+		if (joined.equals("roff")) {
+			return new Action.LegOff();
+		}
+		if (joined.equals("rclear")) {
+			return new Action.PointsClear();
+		}
+		Matcher point = POINT.matcher(joined);
+		if (point.matches()) {
+			return new Action.SetPoint(Integer.parseInt(point.group(1)));
+		}
+		Matcher leg = LEG.matcher(joined);
+		if (leg.matches()) {
+			int from = Integer.parseInt(leg.group(1));
+			int to = Integer.parseInt(leg.group(2));
+			return from == to ? new Action.Invalid("R" + from + " to itself is nowhere. Use two different points, like /anc R1-R2.")
+				: new Action.ShowLeg(from, to);
+		}
 
 		if (t.length == 1 && t[0].equals("jt")) {
 			return new Action.JungleTemple();

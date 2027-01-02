@@ -121,6 +121,19 @@ final class AncCommand {
 			AdvancedNucRunsClient.RUN_STATS.reset();
 			GuiConfig.save();
 			source.sendFeedback(Component.literal("PB and session average cleared."));
+		} else if (action instanceof CommandParser.Action.SetPoint point) {
+			source.sendFeedback(Component.literal(RoutePoints.set(point.number())));
+		} else if (action instanceof CommandParser.Action.ShowLeg showLeg) {
+			String message = RoutePoints.show(showLeg.from(), showLeg.to());
+			if (message.startsWith("Showing")) {
+				source.sendFeedback(Component.literal(message));
+			} else {
+				source.sendError(Component.literal(message));
+			}
+		} else if (action instanceof CommandParser.Action.LegOff) {
+			source.sendFeedback(Component.literal(RoutePoints.off()));
+		} else if (action instanceof CommandParser.Action.PointsClear) {
+			source.sendFeedback(Component.literal(RoutePoints.clearAll()));
 		} else if (action instanceof CommandParser.Action.Invalid invalid) {
 			source.sendError(Component.literal(invalid.message()));
 		}
