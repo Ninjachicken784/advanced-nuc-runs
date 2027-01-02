@@ -169,18 +169,24 @@ public final class ProfitTracker {
 	public synchronized long activeMillis(long now, boolean session) {
 		long inSession = bankedMillis;
 		if (segmentStart >= 0L) {
-			long end = Math.min(now, lastActivity + AUTO_PAUSE_MILLIS);
-			inSession += Math.max(0L, end - segmentStart);
+			inSession += Math.max(0L, countedUntil(now) - segmentStart);
 		}
 		return session ? inSession : baseActiveMillis + inSession;
 	}
 
 	private void bankSegment(long now) {
 		if (segmentStart >= 0L) {
-			long end = Math.min(now, lastActivity + AUTO_PAUSE_MILLIS);
-			bankedMillis += Math.max(0L, end - segmentStart);
+			bankedMillis += Math.max(0L, countedUntil(now) - segmentStart);
 			segmentStart = -1L;
 		}
+	}
+
+	/**
+	 * Where the timer counts up to: now while it runs. Once it has paused by itself (no run finished for
+	 * {@link #AUTO_PAUSE_MILLIS}) it is the last finished run, so the idle minutes are not counted.
+	 */
+	private long countedUntil(long now) {
+		return now > lastActivity + AUTO_PAUSE_MILLIS ? lastActivity : now;
 	}
 
 	// ---- settings

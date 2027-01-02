@@ -37,6 +37,21 @@ final class SessionActions {
 			ChatFormatting.GREEN);
 	}
 
+	/**
+	 * The Pause / Resume button. The Total and the Session tracker each have their own timer, so both are
+	 * set the same way: if the one that was clicked is running, both pause, and if it is paused, both run.
+	 */
+	static void togglePause() {
+		long now = AdvancedNucRunsClient.nowMillis();
+		boolean wasPaused = AdvancedNucRunsClient.TRACKER.isPaused(now) && AdvancedNucRunsClient.SESSION_TRACKER.isPaused(now);
+		for (ProfitTracker tracker : new ProfitTracker[] {AdvancedNucRunsClient.TRACKER, AdvancedNucRunsClient.SESSION_TRACKER}) {
+			if (tracker.isPaused(now) == wasPaused) {
+				tracker.togglePause(now);
+			}
+		}
+		TrackerStore.save();
+	}
+
 	private static void message(Minecraft client, String text, ChatFormatting color) {
 		if (client.player != null) {
 			client.player.sendSystemMessage(Component.literal(text).withStyle(color));

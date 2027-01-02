@@ -249,8 +249,7 @@ final class TrackerHud {
 			return true;
 		}
 		if (layout.pause().contains(x, y)) {
-			tracker.togglePause(AdvancedNucRunsClient.nowMillis());
-			TrackerStore.save();
+			SessionActions.togglePause();
 			return true;
 		}
 		return false;

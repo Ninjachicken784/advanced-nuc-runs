@@ -241,8 +241,7 @@ final class TrackerScreen extends Screen {
 		boolean paused = t.isPaused(now);
 		button(graphics, mouseX, mouseY, x, y, w, BUTTON, paused ? "Timer: Resume" : "Timer: Pause",
 			paused ? GREEN : RED, null, (button, modifiers) -> {
-				t.togglePause(AdvancedNucRunsClient.nowMillis());
-				TrackerStore.save();
+				SessionActions.togglePause();
 			});
 		y += BUTTON + 4;
 
